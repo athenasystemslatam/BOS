@@ -366,6 +366,58 @@ export async function sendEmailBajaServicio(
   return {};
 }
 
+// ─── Alta/baja de cliente (notificación a admins) ──────────────────────────
+
+function buildEmailAltaBajaCliente(
+  clienteNombre: string,
+  tipo: "alta" | "baja",
+  autorNombre: string,
+  autorRol: string
+): { subject: string; html: string } {
+  const accion = tipo === "alta" ? "reactivado" : "dado de baja";
+  const subject = `${tipo === "alta" ? "Alta" : "Baja"} de cliente — ${clienteNombre}`;
+
+  const html = `
+    <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#222">
+      <p style="font-size:15px">
+        <strong>${clienteNombre}</strong> fue ${accion} en Panel General por
+        <strong>${autorNombre}</strong> (${autorRol}).
+      </p>
+      <p style="font-size:12px;color:#aaa;margin-top:24px">BOS · KMA Consultores</p>
+    </div>
+  `;
+
+  return { subject, html };
+}
+
+/** Avisa por mail a los admins cuando alguien que no es admin da de alta o
+ * baja un cliente en Panel General (ítem: se abrió esta acción a todos los
+ * roles operativos, antes era solo admin/administrativo). No corta la
+ * operación si falla — es un aviso, no parte de la acción. */
+export async function sendEmailAltaBajaCliente(
+  clienteNombre: string,
+  tipo: "alta" | "baja",
+  autorNombre: string,
+  autorRol: string
+): Promise<{ error?: string }> {
+  if (!process.env.RESEND_API_KEY) return { error: "RESEND_API_KEY no configurada" };
+
+  const admin = createAdminClient();
+  const { data: admins } = await admin
+    .from("liquidadoras")
+    .select("email")
+    .eq("rol", "admin")
+    .eq("activa", true)
+    .not("email", "is", null);
+  const destinatarios = (admins ?? []).map((a) => a.email).filter((e): e is string => !!e);
+  if (destinatarios.length === 0) return {};
+
+  const { subject, html } = buildEmailAltaBajaCliente(clienteNombre, tipo, autorNombre, autorRol);
+  const { error } = await resend.emails.send({ from: FROM, to: destinatarios, subject, html });
+  if (error) return { error: error.message };
+  return {};
+}
+
 /** Avisa por mail a quien recibe una cartera transferida (ver
  * transferirCartera en empresas/actions.ts) qué empresas se le asignaron.
  * No corta el traspaso si falla — es un aviso, no parte de la operación. */

@@ -3,10 +3,10 @@
 import { ERROR_TELEFONOS_DETALLE, MAX_EMAILS_CONTACTO as MAX_EMAILS_GENERAL, telefonosDelForm } from "@/lib/contactos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
-import { getCurrentLiquidadora, requireAdminOrAdministrativo, requireAreaOrAdmin } from "@/lib/auth";
-import { sendEmailBajaServicio, sendEmailAsignacionServicio } from "@/lib/email";
+import { getCurrentLiquidadora, requireAdminOrAdministrativo, requireAreaOrAdmin, requireOperativoOrAdmin } from "@/lib/auth";
+import { sendEmailBajaServicio, sendEmailAsignacionServicio, sendEmailAltaBajaCliente } from "@/lib/email";
 import { SERVICIOS_CONFIG } from "@/lib/modulos";
-import type { ClaveAcceso, Cliente, ClienteSocietario } from "@/types";
+import type { ClaveAcceso, Cliente, ClienteSocietario, Rol } from "@/types";
 import { alcanceClaves, fusionarClaves, protegerCliente, puedeVerCuil } from "@/lib/clavesServer";
 
 // Ficha de cliente de solo lectura para la llavecita de Panel General —
@@ -687,9 +687,22 @@ export async function darDeBajaServicio(
   return { success: true };
 }
 
+// Ítem (Panel General): dar de alta/baja un cliente lo puede hacer cualquier
+// rol salvo viewer (antes era solo admin/administrativo). Se usa solo para
+// el texto del mail a los admins.
+const ROL_LABEL_ALTA_BAJA: Record<Rol, string> = {
+  admin: "Administrador/a",
+  supervisor: "Supervisor/a",
+  liquidadora: "Liquidadora",
+  viewer: "Solo lectura",
+  cobranzas: "Cobranzas",
+  administrativo: "Administrativo/a",
+};
+
 export async function darDeBajaCliente(clienteId: string, fechaBaja?: string) {
+  let yo;
   try {
-    await requireAdminOrAdministrativo();
+    yo = await requireOperativoOrAdmin();
   } catch (e) {
     return { error: e instanceof Error ? e.message : "No autorizado." };
   }
@@ -699,14 +712,16 @@ export async function darDeBajaCliente(clienteId: string, fechaBaja?: string) {
   // — Panel General mostraba "Inactiva" apenas se tocaba el botón, sin
   // ninguna fecha elegible. Ahora guarda la fecha real desde la que el
   // cliente deja de aparecer en Seguimiento (ver estaVigenteHoy).
-  const { error } = await supabase
+  const { data: actualizado, error } = await supabase
     .from("clientes")
     .update({
       estado: "inactivo",
       fecha_baja: fechaBaja ? `${fechaBaja}T00:00:00` : new Date().toISOString(),
       fecha_modificacion: new Date().toISOString(),
     })
-    .eq("id", clienteId);
+    .eq("id", clienteId)
+    .select("nombre")
+    .maybeSingle();
 
   if (error) return { error: error.message };
 
@@ -724,13 +739,21 @@ export async function darDeBajaCliente(clienteId: string, fechaBaja?: string) {
     await darDeBajaServicio(clienteId, s.servicio, s.subtipo, fechaBaja);
   }
 
+  // Ítem: ahora cualquier rol operativo puede dar de baja un cliente (antes
+  // solo admin/administrativo) — si no fue un admin, se avisa a los admins
+  // para que tengan visibilidad. No corta la baja si el mail falla.
+  if (!yo.isAdmin && actualizado?.nombre) {
+    await sendEmailAltaBajaCliente(actualizado.nombre, "baja", yo.nombre, ROL_LABEL_ALTA_BAJA[yo.rol] ?? yo.rol);
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }
 
 export async function reactivarCliente(clienteId: string) {
+  let yo;
   try {
-    await requireAdminOrAdministrativo();
+    yo = await requireOperativoOrAdmin();
   } catch (e) {
     return { error: e instanceof Error ? e.message : "No autorizado." };
   }
@@ -739,12 +762,18 @@ export async function reactivarCliente(clienteId: string) {
   // Se limpia fecha_baja al reactivar — si no, quedaría una fecha vieja
   // dando vueltas que no significa nada (el cliente ya está activo de
   // nuevo, estaVigenteHoy ni la mira mientras lo esté).
-  const { error } = await supabase
+  const { data: actualizado, error } = await supabase
     .from("clientes")
     .update({ estado: "activo", fecha_baja: null, fecha_modificacion: new Date().toISOString() })
-    .eq("id", clienteId);
+    .eq("id", clienteId)
+    .select("nombre")
+    .maybeSingle();
 
   if (error) return { error: error.message };
+
+  if (!yo.isAdmin && actualizado?.nombre) {
+    await sendEmailAltaBajaCliente(actualizado.nombre, "alta", yo.nombre, ROL_LABEL_ALTA_BAJA[yo.rol] ?? yo.rol);
+  }
 
   revalidatePath("/", "layout");
   return { success: true };

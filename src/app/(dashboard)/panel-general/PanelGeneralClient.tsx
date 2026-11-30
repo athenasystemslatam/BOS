@@ -88,6 +88,7 @@ export function PanelGeneralClient({
   sueldosSinLiquidadora,
   isAdmin,
   puedeCrearCliente,
+  puedeDarAltaBaja,
   miNombre,
 }: {
   empresas: VistEmpresa[];
@@ -98,8 +99,12 @@ export function PanelGeneralClient({
   isAdmin: boolean;
   /** Ítem (liquidadores en Panel General): además de admin/administrativo,
    *  cualquiera del área Sueldos puede dar de alta un cliente nuevo — pero
-   *  no editar/dar de baja cualquier cliente, eso sigue siendo de isAdmin. */
+   *  no editar cualquier cliente, eso sigue siendo de isAdmin. */
   puedeCrearCliente: boolean;
+  /** Ítem: dar de alta/baja (activo/inactivo) un cliente ya existente lo
+   *  puede hacer cualquier rol salvo viewer (solo lectura) — separado de
+   *  isAdmin porque no habilita editar el resto de la ficha. */
+  puedeDarAltaBaja: boolean;
   miNombre: string | null;
 }) {
   const [search, setSearch] = useState("");
@@ -296,10 +301,11 @@ export function PanelGeneralClient({
     }
   }
 
-  // La etiqueta Activa/Inactiva es el botón (solo admin): va directo a la
-  // ventana de confirmación.
+  // La etiqueta Activa/Inactiva es el botón: va directo a la ventana de
+  // confirmación. Habilitado para cualquier rol operativo (puedeDarAltaBaja),
+  // no solo admin.
   function pedirCambioEstado(clienteId: string, activa: boolean) {
-    if (!isAdmin) return;
+    if (!puedeDarAltaBaja) return;
     setActionError(null);
     setConfirmando(null);
     setFechaBaja(hoyAR());
@@ -550,9 +556,9 @@ export function PanelGeneralClient({
                     <div className="shrink-0 flex flex-col items-end gap-1">
                       <button
                         type="button"
-                        disabled={!isAdmin}
+                        disabled={!puedeDarAltaBaja}
                         onClick={() => pedirCambioEstado(empresa.id, empresa.estado === "activo")}
-                        title={isAdmin ? (empresa.estado === "activo" ? "Dar de baja" : "Reactivar") : undefined}
+                        title={puedeDarAltaBaja ? (empresa.estado === "activo" ? "Dar de baja" : "Reactivar") : undefined}
                         className={clsx(
                           "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium disabled:cursor-default",
                           empresa.estado === "activo" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
@@ -948,13 +954,13 @@ export function PanelGeneralClient({
                           </span>
                           <button
                             type="button"
-                            disabled={!isAdmin}
+                            disabled={!puedeDarAltaBaja}
                             onClick={() => pedirCambioEstado(empresa.id, activa)}
-                            title={isAdmin ? (activa ? "Dar de baja" : "Reactivar") : undefined}
+                            title={puedeDarAltaBaja ? (activa ? "Dar de baja" : "Reactivar") : undefined}
                             className={clsx(
                               "inline-flex items-center gap-[7px] text-[11.5px] font-medium rounded-[7px] px-[7px] py-[3px] -my-[3px] transition-colors disabled:cursor-default",
                               activa ? "text-activo" : "text-ink-subtle",
-                              isAdmin && (activa ? "hover:bg-red-50 hover:text-danger" : "hover:bg-paper-hover hover:text-activo")
+                              puedeDarAltaBaja && (activa ? "hover:bg-red-50 hover:text-danger" : "hover:bg-paper-hover hover:text-activo")
                             )}
                           >
                             <span className={clsx("w-[5px] h-[5px] rounded-full shrink-0", activa ? "bg-activo-dot" : "bg-dot")} />

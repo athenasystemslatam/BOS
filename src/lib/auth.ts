@@ -92,6 +92,19 @@ export async function requireLiquidadoraOrAdmin(): Promise<CurrentLiquidadora> {
   return liquidadora;
 }
 
+/** Tira error si el usuario logueado es viewer (el único rol 100% de solo
+ * lectura) o no está logueado. A diferencia de requireLiquidadoraOrAdmin,
+ * acá sí entran administrativo y cobranzas — para acciones que cualquier rol
+ * con algo de operativa puede hacer (ej. dar de alta/baja un cliente en
+ * Panel General). */
+export async function requireOperativoOrAdmin(): Promise<CurrentLiquidadora> {
+  const liquidadora = await getCurrentLiquidadora();
+  if (!liquidadora || liquidadora.rol === "viewer") {
+    throw new Error("No tenés permiso para realizar esta acción.");
+  }
+  return liquidadora;
+}
+
 /** Áreas (equipo_modulos.modulo) a las que pertenece el usuario logueado.
  * Fuente de verdad de "a qué módulo pertenece cada persona" — reemplaza el
  * chequeo implícito de antes ("está en liquidadoras" = "es de Sueldos"). */

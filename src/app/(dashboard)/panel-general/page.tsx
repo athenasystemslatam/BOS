@@ -60,6 +60,9 @@ export default async function PanelGeneralPage() {
       // Ítem 119: administrativo edita Panel General igual que un admin.
       isAdmin={!!yo?.isAdmin || !!yo?.esAdministrativo}
       puedeCrearCliente={!!yo?.isAdmin || !!yo?.esAdministrativo || esDeSueldos}
+      // Ítem: dar de alta/baja un cliente lo puede hacer cualquier rol salvo
+      // viewer (el único 100% de solo lectura) — ver requireOperativoOrAdmin.
+      puedeDarAltaBaja={!!yo && yo.rol !== "viewer"}
       miNombre={yo?.nombre ?? null}
     />
   );
