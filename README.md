@@ -334,6 +334,8 @@ Es manual y un punto de partida, no una solución definitiva:
 
 Pendiente a futuro (si se decide invertir en esto): automatizarlo con un cron propio, fuera de Supabase (ej. GitHub Actions + `pg_dump`), para no depender de acordarse de regenerarlo a mano.
 
+**Tablas sueltas `backup_<tema>_<fecha>`:** el "Backup completo del sistema" (botón en Equipo, lee `listar_tablas_backup()`) trae **todas** las tablas de `public` sin filtrar. De vez en cuando aparece ahí una hoja con este patrón de nombre — no es parte del esquema de BOS, sino una tabla de seguridad creada antes de una migración o corrección puntual (a veces a mano en Supabase, a veces dentro del propio script de migración, ej. `add_contactos_unificados.sql`). Una vez confirmado que esa migración salió bien, se puede borrar con `DROP TABLE public.<nombre>;`. Las dos que aparecieron hasta ahora (`backup_corna_hayes_20261118`, `backup_contactos_20261118`) ya se borraron en noviembre de 2026.
+
 ---
 
 ## Manuales de uso
