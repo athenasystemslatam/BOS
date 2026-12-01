@@ -125,6 +125,9 @@ export default async function MonotributoPage({
   console.info(`[tiempo] /monotributo ${Date.now() - inicio} ms`);
   return (
     <MonotributoClient
+      // Cada mes es una tabla nueva: sin este key, al cambiar de mes quedaba el
+      // "Estado del mes" anterior hasta recargar (mismo arreglo que Contable).
+      key={`${anio}-${mes}`}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       servicios={servicios as any[]}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -89,6 +89,9 @@ export default async function ImpuestosPage({
   console.info(`[tiempo] /impuestos ${Date.now() - inicio} ms`);
   return (
     <ImpuestosClient
+      // Cada mes es una tabla nueva: sin este key, al cambiar de mes quedaban
+      // los estados del mes anterior hasta recargar (mismo arreglo que Contable).
+      key={`${anio}-${mes}`}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       servicios={servicios as any[]}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -922,7 +922,7 @@ function Historial({
                 <th className={clsx(TH, "hidden md:table-cell text-right")}>Envío</th>
                 <th className={clsx(TH, "hidden md:table-cell text-right")}>Retiro</th>
                 <th className={clsx(TH, "hidden md:table-cell text-right")}>Folios</th>
-                <th className={clsx(TH, "hidden lg:table-cell text-left")}>Detalle</th>
+                <th className={clsx(TH, "hidden md:table-cell text-left")}>Detalle</th>
               </tr>
             </thead>
             <tbody>
@@ -955,7 +955,8 @@ function Historial({
                   <td className={clsx("hidden md:table-cell px-3 py-2", NUM)}>{fmtFecha(t.fecha_retiro)}</td>
                   <td className={clsx("hidden md:table-cell px-3 py-2", NUM)}>{t.folios_usados ?? "—"}</td>
                   <td
-                    className="hidden lg:table-cell px-3 py-2 text-[12px] text-ink-muted max-w-[320px] truncate"
+                    // Texto completo en varias líneas (antes se cortaba con "…" y solo se leía pasando el mouse).
+                    className="hidden md:table-cell px-3 py-2 text-[12px] text-ink-muted min-w-[220px] max-w-[420px] whitespace-normal break-words"
                     title={t.quitada_en ? textoQuitada(t) : t.observaciones ?? ""}
                   >
                     {t.quitada_en ? textoQuitada(t) : t.observaciones ?? ""}

@@ -385,7 +385,7 @@ export function ImpuestosClient({
               <th className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wide px-4 py-3 w-32">
                 Responsable
               </th>
-              <th className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wide px-4 py-3 w-40">
+              <th className="text-center text-[11px] font-semibold text-gray-400 uppercase tracking-wide px-4 py-3 w-40">
                 Declaración
               </th>
               <th className="text-left text-[11px] font-semibold text-gray-400 uppercase tracking-wide px-4 py-3 w-36">
@@ -456,7 +456,7 @@ export function ImpuestosClient({
                       onClick={() => puedeEditar && toggleEstado(s.cliente_id, activeTab)}
                       disabled={!puedeEditar}
                       className={clsx(
-                        "flex items-center gap-1.5 text-[12px] font-medium rounded-full px-2.5 py-1 transition-all",
+                        "mx-auto flex items-center gap-1.5 text-[12px] font-medium rounded-full px-2.5 py-1 transition-all",
                         presentado
                           ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                           : "bg-amber-50 text-amber-700 hover:bg-amber-100",
