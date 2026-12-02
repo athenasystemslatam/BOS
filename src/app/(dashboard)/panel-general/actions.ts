@@ -1,6 +1,7 @@
 "use server";
 
 import { ERROR_TELEFONOS_DETALLE, MAX_EMAILS_CONTACTO as MAX_EMAILS_GENERAL, telefonosDelForm } from "@/lib/contactos";
+import { refrescarMonotributo, requireEditorMonotributo, sincronizarRevisionesCliente } from "@/lib/monotributoServer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { getCurrentLiquidadora, requireAdminOrAdministrativo, requireAreaOrAdmin, requireOperativoOrAdmin } from "@/lib/auth";
@@ -278,7 +279,11 @@ export async function crearClienteConServicios(formData: FormData) {
 
   // Un cliente puede tener servicios de varios módulos a la vez (sueldos,
   // impuestos, contable, monotributo) — revalidar todo el sitio de una.
-  revalidatePath("/", "layout");
+  // Si entra a Monotributo, que sus marcas de "A revisar" aparezcan ya (no a la hora).
+  if (servicios.some((s) => s.servicio === "monotributo")) {
+    await sincronizarRevisionesCliente(supabase, cliente.id, null).catch(() => {});
+    refrescarMonotributo("/");
+  } else revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -622,7 +627,9 @@ export async function editarClienteConServicios(formData: FormData) {
       .eq("id", id);
   }
 
-  revalidatePath("/", "layout");
+  // Alta o baja de Monotributo desde acá: que el módulo lo refleje ya.
+  if (servicios.some((s) => s.servicio === "monotributo")) await sincronizarRevisionesCliente(supabase, id, null).catch(() => {});
+  refrescarMonotributo("/");
   return { success: true };
 }
 
@@ -635,7 +642,13 @@ export async function darDeBajaServicio(
   try {
     await requireAdminOrAdministrativo();
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "No autorizado." };
+    // El equipo de Monotributo da de baja monotributistas desde su módulo.
+    try {
+      if (servicio !== "monotributo") throw e;
+      await requireEditorMonotributo();
+    } catch (e2) {
+      return { error: e2 instanceof Error ? e2.message : "No autorizado." };
+    }
   }
 
   const supabase = createAdminClient();
@@ -683,7 +696,8 @@ export async function darDeBajaServicio(
     }
   }
 
-  revalidatePath("/", "layout");
+  if (servicio === "monotributo") refrescarMonotributo("/");
+  else revalidatePath("/", "layout");
   return { success: true };
 }
 

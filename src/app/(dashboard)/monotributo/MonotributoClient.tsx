@@ -34,6 +34,7 @@ import {
   type FormaPago,
   type Medio,
 } from "@/lib/monotributo";
+import { AgregarMonotributistaModal } from "./AgregarMonotributistaModal";
 
 const ACCENT_MONOTRIBUTO = { dot: "bg-amber-500", bg: "bg-amber-50", text: "text-amber-700" };
 
@@ -190,6 +191,7 @@ export function MonotributoClient({
   const [busqueda, setBusqueda] = useState("");
   const [reasignando, setReasignando] = useState<Servicio | null>(null);
   const [bajandoServicio, setBajandoServicio] = useState<Servicio | null>(null);
+  const [agregando, setAgregando] = useState(false);
   const [editandoDeuda, setEditandoDeuda] = useState<Servicio | null>(null);
   const [mostrarEquipo, setMostrarEquipo] = useState(false);
 
@@ -438,6 +440,14 @@ export function MonotributoClient({
             </Link>
           )}
           <EquipoModuloBoton cantidad={equipoMonotributo.length} accent={ACCENT_MONOTRIBUTO} onClick={() => setMostrarEquipo(true)} />
+          {puedeEditar && (
+            <button
+              onClick={() => setAgregando(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 text-white text-[12px] font-medium hover:bg-amber-600 transition-colors"
+            >
+              + Agregar monotributista
+            </button>
+          )}
 
           {/* Navegación de período (igual que Sueldos) */}
           <div className="flex items-center gap-2">
@@ -636,7 +646,7 @@ export function MonotributoClient({
                           <History size={13} />
                         </button>
                       )}
-                      {isAdmin && (
+                      {puedeEditar && (
                         <button onClick={() => setBajandoServicio(s)} title="Dar de baja este servicio" className="text-gray-300 hover:text-danger transition-colors">
                           <UserMinus size={13} />
                         </button>
@@ -867,6 +877,13 @@ export function MonotributoClient({
         creadoPor={creadoPor}
         onClose={() => setReasignando(null)}
         onGuardado={(ids) => ofrecer(ids, `Responsable de ${reasignando.clientes?.nombre ?? "el cliente"} cambiado.`)}
+      />
+    )}
+    {agregando && (
+      <AgregarMonotributistaModal
+        equipo={equipoMonotributo}
+        onClose={() => setAgregando(false)}
+        onListo={() => { setAgregando(false); router.refresh(); }}
       />
     )}
     {bajandoServicio && (
