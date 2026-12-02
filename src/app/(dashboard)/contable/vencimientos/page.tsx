@@ -49,7 +49,12 @@ export default async function ContableVencimientosPage({
     return { ...b, vtos, vtoBalance, diasVto, avance };
   });
 
-  const pendientes = filas.filter((b) => b.estado !== "finalizado");
+  // Orden por vencimiento más próximo primero (no por fecha de cierre):
+  // dos clientes con el mismo cierre pueden vencer en fechas distintas por
+  // prórrogas, excepciones o fechas manuales.
+  const pendientes = filas
+    .filter((b) => b.estado !== "finalizado")
+    .sort((a, c) => a.vtoBalance.getTime() - c.vtoBalance.getTime());
   const finalizados = filas.filter((b) => b.estado === "finalizado");
 
   return (
