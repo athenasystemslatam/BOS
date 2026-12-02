@@ -98,20 +98,20 @@ export default async function ContableVencimientosPage({
         {pendientes.length === 0 ? (
           <div className="py-12 text-center text-[13px] text-gray-400">Todos los balances finalizados ✓</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-auto max-h-[55vh]">
             <table className="w-full text-[12px] whitespace-nowrap">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-100 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
-                  <th className="sticky left-0 z-10 bg-gray-50 px-6 py-3 text-left">Cliente</th>
-                  <th className="px-4 py-3 text-left">Responsable</th>
-                  <th className="px-4 py-3 text-left">Cierre</th>
-                  <th className="px-4 py-3 text-left">VTO Balance</th>
-                  <th className="px-4 py-3 text-left">VTO Ganancias</th>
-                  <th className="px-4 py-3 text-left">VTO F.855</th>
-                  <th className="px-4 py-3 text-left">VTO F.899</th>
-                  <th className="px-4 py-3 text-left">VTO F.657</th>
-                  <th className="px-4 py-3 text-left">Estado</th>
-                  <th className="px-4 py-3 text-center">Avance</th>
+                <tr className="sticky top-0 z-20 text-[11px] font-semibold text-gray-400 uppercase tracking-wider shadow-[0_1px_0_0_#e5e7eb]">
+                  <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left">Cliente</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">Responsable</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO Ganancias</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO F.855</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO F.899</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO F.657</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">Estado</th>
+                  <th className="bg-gray-50 px-4 py-3 text-center">Avance</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -176,18 +176,18 @@ export default async function ContableVencimientosPage({
             <h2 className="text-[14px] font-semibold text-gray-900">Finalizados</h2>
             <span className="ml-auto text-[11px] text-gray-400">{finalizados.length} balances</span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-auto max-h-[40vh]">
             <table className="w-full text-[12px] whitespace-nowrap">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-100 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
-                  <th className="sticky left-0 z-10 bg-gray-50 px-6 py-3 text-left">Cliente</th>
-                  <th className="px-4 py-3 text-left">Responsable</th>
-                  <th className="px-4 py-3 text-left">Cierre</th>
-                  <th className="px-4 py-3 text-left">VTO Balance</th>
-                  <th className="px-4 py-3 text-left">VTO Ganancias</th>
-                  <th className="px-4 py-3 text-left">VTO F.855</th>
-                  <th className="px-4 py-3 text-left">VTO F.899</th>
-                  <th className="px-4 py-3 text-left">VTO F.657</th>
+                <tr className="sticky top-0 z-20 text-[11px] font-semibold text-gray-400 uppercase tracking-wider shadow-[0_1px_0_0_#e5e7eb]">
+                  <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left">Cliente</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">Responsable</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO Ganancias</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO F.855</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO F.899</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO F.657</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50 text-gray-400">
