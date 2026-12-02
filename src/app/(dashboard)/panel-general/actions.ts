@@ -180,6 +180,10 @@ export async function crearClienteConServicios(formData: FormData) {
   } catch {
     return { error: "Error al procesar los servicios." };
   }
+  // Una empresa nunca es monotributista (mismo control que el alta desde Monotributo).
+  if (tipo_contribuyente === "empresa" && servicios.some((s) => s.servicio === "monotributo")) {
+    return { error: "Una empresa no puede tener Monotributo. Si es monotributista o inscripto, cambiá el tipo de contribuyente." };
+  }
 
   const { data: cliente, error: clienteError } = await supabase
     .from("clientes")
@@ -361,6 +365,10 @@ export async function editarClienteConServicios(formData: FormData) {
     servicios = JSON.parse((formData.get("servicios") as string) || "[]");
   } catch {
     return { error: "Error al procesar los servicios." };
+  }
+  // Una empresa nunca es monotributista (mismo control que el alta desde Monotributo).
+  if (tipo_contribuyente === "empresa" && servicios.some((s) => s.servicio === "monotributo")) {
+    return { error: "Una empresa no puede tener Monotributo. Si es monotributista o inscripto, cambiá el tipo de contribuyente." };
   }
 
   // Ítem 109: cambiar una fecha de cierre que ya estaba cargada es una
