@@ -246,7 +246,12 @@ export function PanelGeneralClient({
     });
   }, [empresas, search, filtroTipo, filtroEstado, soloSinResponsable, empresasSinResponsable, filtroResponsable, filtroArea, serviciosActivos]);
 
-  const gruposVisibles = GRUPOS;
+  // Filtrando por un área puntual, solo tiene sentido mostrar su columna de
+  // responsable (no las otras 3 áreas sin relación con el filtro elegido).
+  const gruposVisibles = useMemo(() => {
+    if (filtroArea && filtroArea !== "__ninguna__") return GRUPOS.filter((g) => g.key === filtroArea);
+    return GRUPOS;
+  }, [filtroArea]);
   const columnasVisibles = gruposVisibles.flatMap((g) => g.cols.map((c) => ({ ...c, grupo: g.key })));
 
   // Datos por fila que comparten las dos mitades de la tabla (Cliente a la
