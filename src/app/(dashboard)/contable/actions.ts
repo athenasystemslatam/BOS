@@ -213,13 +213,7 @@ export async function actualizarFechasPresentacion(
 }
 
 // Ítem 109: la fecha de cierre fija del cliente genera el balance de cada año.
-export type BalanceAGenerar = {
-  cliente_id: string;
-  nombre: string;
-  fecha_cierre: string;
-  responsable_id: string | null;
-  responsable_nombre: string | null;
-};
+export type BalanceAGenerar = { cliente_id: string; nombre: string; fecha_cierre: string };
 
 function fechaCierreDelAnio(anio: number, mes: number, dia: number): string {
   // Un cierre al 29/02 cae en 28/02 en los años no bisiestos.
@@ -232,10 +226,7 @@ async function calcularBalancesAGenerar(anio: number) {
   const [{ data: servicios }, { data: existentes }] = await Promise.all([
     admin
       .from("servicios_cliente")
-      .select(
-        "cliente_id, responsable_id, responsable:liquidadoras(nombre), " +
-        "clientes!inner(id, nombre, estado, cierre_ejercicio_mes, cierre_ejercicio_dia)"
-      )
+      .select("cliente_id, clientes!inner(id, nombre, estado, cierre_ejercicio_mes, cierre_ejercicio_dia)")
       .eq("servicio", "contable")
       .eq("estado", true)
       .eq("clientes.estado", "activo"),
@@ -258,8 +249,6 @@ async function calcularBalancesAGenerar(anio: number) {
       cliente_id: c.id,
       nombre: c.nombre,
       fecha_cierre: fechaCierreDelAnio(anio, c.cierre_ejercicio_mes, c.cierre_ejercicio_dia),
-      responsable_id: s.responsable_id ?? null,
-      responsable_nombre: s.responsable?.nombre ?? null,
     });
   }
   aGenerar.sort((a, b) => a.fecha_cierre.localeCompare(b.fecha_cierre) || a.nombre.localeCompare(b.nombre));
@@ -289,22 +278,12 @@ export async function generarBalancesDelAnio(anio: number) {
 
   const admin = createAdminClient();
   const { error } = await admin.from("balances").upsert(
-    aGenerar.map((b) => {
-      // El responsable de Panel General es el punto de partida del balance
-      // nuevo (mismo contador que ya lleva al cliente, caso normal). Si
-      // durante el año cambia, se edita este balance puntual sin tocar
-      // Panel General ni los balances de otros años — cada año conserva su
-      // propio registro de quién lo hizo.
-      const estado = calcularEstado({ responsable_id: b.responsable_id });
-      return {
-        cliente_id: b.cliente_id,
-        anio_fiscal: anio,
-        fecha_cierre: b.fecha_cierre,
-        responsable_id: b.responsable_id,
-        estado,
-        asignado_fecha: estado === "asignado" ? new Date().toISOString() : null,
-      };
-    }),
+    aGenerar.map((b) => ({
+      cliente_id: b.cliente_id,
+      anio_fiscal: anio,
+      fecha_cierre: b.fecha_cierre,
+      estado: "sin_asignar",
+    })),
     { onConflict: "cliente_id,anio_fiscal", ignoreDuplicates: true }
   );
   if (error) return { error: error.message };
