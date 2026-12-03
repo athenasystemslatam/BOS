@@ -58,8 +58,9 @@ export function GenerarBalancesModal({ anio, onClose }: { anio: number; onClose:
           ) : (
             <>
               <p className="text-[12px] text-gray-500">
-                Se crea un balance {anio} &quot;Sin asignar&quot; para cada cliente activo con Contable y fecha de cierre
-                fija que todavía no lo tiene. Los que ya existen no se tocan.
+                Se crea un balance {anio} para cada cliente activo con Contable y fecha de cierre fija que todavía no
+                lo tiene. Si tuvo balance el año anterior, hereda el responsable de ese balance (pendiente de
+                confirmar); si no, nace &quot;Sin asignar&quot;. Los que ya existen no se tocan.
               </p>
 
               {aGenerar.length === 0 ? (
@@ -73,7 +74,9 @@ export function GenerarBalancesModal({ anio, onClose }: { anio: number; onClose:
                     {aGenerar.map((b) => (
                       <div key={b.cliente_id} className="flex justify-between px-3 py-1.5 text-[13px]">
                         <span className="text-gray-700">{b.nombre}</span>
-                        <span className="text-gray-400 tabular-nums">cierre {fmt(b.fecha_cierre)}</span>
+                        <span className="text-gray-400 tabular-nums">
+                          cierre {fmt(b.fecha_cierre)} · {b.responsable_nombre ? `hereda ${b.responsable_nombre}` : "sin asignar"}
+                        </span>
                       </div>
                     ))}
                   </div>

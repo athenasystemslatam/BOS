@@ -4,7 +4,7 @@ import { useState, useTransition, useMemo, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, ChevronDown, Check, Square, MoreHorizontal } from "lucide-react";
 import clsx from "clsx";
-import { updateBalance, getFichaCliente, actualizarFechasPresentacion } from "./actions";
+import { updateBalance, getFichaCliente, actualizarFechasPresentacion, confirmarResponsableBalance } from "./actions";
 import { NuevoBalanceModal } from "./NuevoBalanceModal";
 import { GenerarBalancesModal } from "./GenerarBalancesModal";
 import { MarcaVto } from "./MarcaVto";
@@ -61,6 +61,8 @@ type Balance = {
   fecha_cierre: string;
   responsable_id: string | null;
   responsable2_id: string | null;
+  // Heredado del año anterior, pendiente de confirmar (ver calcularEstado).
+  responsable_confirmado: boolean;
   estado: string;
   avance: number;
   envio1: boolean; envio1_fecha: string | null;
@@ -192,6 +194,12 @@ export function ContableClient({
   }
 
   function update(id: string, updates: Partial<Balance>) {
+    // Tocar el responsable desde el desplegable también cuenta como
+    // confirmación del heredado del año anterior (ídem server, ver
+    // updateBalance) — sea que lo deje igual o lo cambie.
+    if ("responsable_id" in updates || "responsable2_id" in updates) {
+      updates = { ...updates, responsable_confirmado: true };
+    }
     // El Estado es automático (ítem 34): si este cambio toca EECC o
     // responsable, se recalcula al toque en la UI para no esperar a que se
     // recargue la página — el server hace exactamente el mismo cálculo y
@@ -207,6 +215,13 @@ export function ContableClient({
     }
     patch(id, finalUpdates);
     guardarBalance(id, () => updateBalance(id, updates as Record<string, unknown>));
+  }
+
+  // Confirmar el responsable heredado del año anterior sin cambiarlo.
+  function confirmarResponsable(b: Balance) {
+    const estado = ESTADOS_MANUALES.includes(b.estado) ? b.estado : calcularEstado({ ...b, responsable_confirmado: true });
+    patch(b.id, { responsable_confirmado: true, estado });
+    guardarBalance(b.id, () => confirmarResponsableBalance(b.id));
   }
 
   // Frenar/reanudar (ítem 34): única forma manual de tocar el Estado. Al
@@ -738,12 +753,29 @@ export function ContableClient({
                             + resp. 2
                           </button>
                         )}
+                        {!b.responsable_confirmado && (
+                          <button
+                            onClick={() => confirmarResponsable(b)}
+                            title="Heredado del balance del año anterior — confirmá que sigue siendo este, o cambialo arriba."
+                            className="mt-0.5 flex items-center gap-1 text-[10.5px] font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-full px-2 py-0.5 w-fit"
+                          >
+                            ↻ Heredado · confirmar
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <div className="text-[12px] text-gray-700">
                         {b.responsable?.nombre ?? "—"}
                         {b.responsable2?.nombre && (
                           <span className="text-gray-400 text-[11px]"> + {b.responsable2.nombre}</span>
+                        )}
+                        {!b.responsable_confirmado && (
+                          <div
+                            title="Heredado del balance del año anterior, todavía sin confirmar."
+                            className="mt-0.5 text-[10.5px] font-medium text-amber-700 bg-amber-50 rounded-full px-2 py-0.5 w-fit"
+                          >
+                            ↻ Heredado
+                          </div>
                         )}
                       </div>
                     )}

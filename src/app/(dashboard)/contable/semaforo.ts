@@ -126,8 +126,13 @@ export function calcularEstado(b: {
   estado_eecc?: string;
   responsable_id?: string | null;
   responsable2_id?: string | null;
+  responsable_confirmado?: boolean;
 }): string {
   if (b.estado_eecc === "presentado_arca") return "finalizado";
   if (b.estado_eecc === "legalizado") return "legalizado";
+  // Heredado del año anterior pero todavía sin confirmar (ítem Generar
+  // balances, 03-dic-2026): cuenta como "Sin asignar" hasta que alguien lo
+  // revise, aunque ya tenga un nombre precargado.
+  if (b.responsable_confirmado === false) return "sin_asignar";
   return b.responsable_id || b.responsable2_id ? "asignado" : "sin_asignar";
 }

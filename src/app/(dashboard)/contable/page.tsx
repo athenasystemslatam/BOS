@@ -32,7 +32,7 @@ export default async function ContablePage({
         "*, clientes(id, nombre, cuit, tipo_contribuyente, cierre_ejercicio_mes, cierre_ejercicio_dia), " +
         "responsable:liquidadoras!balances_responsable_id_fkey(id, nombre), " +
         "responsable2:liquidadoras!balances_responsable2_id_fkey(id, nombre)"
-      )
+      ) // responsable_confirmado ya viene con "*"
       .eq("anio_fiscal", anio)
       .order("fecha_cierre"),
     // Sin .eq("estado", true): la vigencia depende también de fecha_baja

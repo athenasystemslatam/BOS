@@ -69,11 +69,18 @@ export async function updateBalance(
   let estadoUpdate: Record<string, unknown> = {};
   const fechasUpdate: Record<string, unknown> = {};
 
+  // Cambiar el responsable desde el desplegable de Seguimiento también
+  // cuenta como confirmación del heredado del año anterior (ítem Generar
+  // balances, 03-dic-2026) — sea que lo deje igual o lo cambie.
+  if ("responsable_id" in updates || "responsable2_id" in updates) {
+    updates.responsable_confirmado = true;
+  }
+
   if (tocaAvance || tocaEstado || tocaF855) {
     const { data: actualRaw } = await admin
       .from("balances")
       .select(
-        "estado, estado_eecc, responsable_id, responsable2_id, " +
+        "estado, estado_eecc, responsable_id, responsable2_id, responsable_confirmado, " +
         "envio1, envio1_fecha, info_recibida, info_recibida_fecha, f855_estado, " +
         "asignado_fecha, en_proceso_fecha, pendiente_pago_fecha, legalizado_fecha, presentado_fecha"
       )
@@ -213,7 +220,14 @@ export async function actualizarFechasPresentacion(
 }
 
 // Ítem 109: la fecha de cierre fija del cliente genera el balance de cada año.
-export type BalanceAGenerar = { cliente_id: string; nombre: string; fecha_cierre: string };
+export type BalanceAGenerar = {
+  cliente_id: string;
+  nombre: string;
+  fecha_cierre: string;
+  responsable_id: string | null;
+  responsable2_id: string | null;
+  responsable_nombre: string | null;
+};
 
 function fechaCierreDelAnio(anio: number, mes: number, dia: number): string {
   // Un cierre al 29/02 cae en 28/02 en los años no bisiestos.
@@ -223,7 +237,7 @@ function fechaCierreDelAnio(anio: number, mes: number, dia: number): string {
 
 async function calcularBalancesAGenerar(anio: number) {
   const admin = createAdminClient();
-  const [{ data: servicios }, { data: existentes }] = await Promise.all([
+  const [{ data: servicios }, { data: existentes }, { data: anteriores }] = await Promise.all([
     admin
       .from("servicios_cliente")
       .select("cliente_id, clientes!inner(id, nombre, estado, cierre_ejercicio_mes, cierre_ejercicio_dia)")
@@ -231,8 +245,21 @@ async function calcularBalancesAGenerar(anio: number) {
       .eq("estado", true)
       .eq("clientes.estado", "activo"),
     admin.from("balances").select("cliente_id").eq("anio_fiscal", anio),
+    // Pedido de Giuliana (03-dic-2026): el balance nuevo hereda quién hizo
+    // el de ESE cliente el año anterior (no el "actual" de Panel General,
+    // que es otro dato — balances se reevalúa cada año), pendiente de
+    // confirmar (ver responsable_confirmado).
+    admin
+      .from("balances")
+      .select(
+        "cliente_id, responsable_id, responsable2_id, " +
+        "responsable:liquidadoras!balances_responsable_id_fkey(nombre)"
+      )
+      .eq("anio_fiscal", anio - 1),
   ]);
   const yaTienen = new Set((existentes ?? []).map((b) => b.cliente_id));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const anteriorPorCliente = new Map((anteriores as any[] ?? []).map((b) => [b.cliente_id, b]));
   const aGenerar: BalanceAGenerar[] = [];
   const sinCierre: string[] = [];
   const vistos = new Set<string>();
@@ -245,10 +272,14 @@ async function calcularBalancesAGenerar(anio: number) {
       sinCierre.push(c.nombre);
       continue;
     }
+    const anterior = anteriorPorCliente.get(c.id);
     aGenerar.push({
       cliente_id: c.id,
       nombre: c.nombre,
       fecha_cierre: fechaCierreDelAnio(anio, c.cierre_ejercicio_mes, c.cierre_ejercicio_dia),
+      responsable_id: anterior?.responsable_id ?? null,
+      responsable2_id: anterior?.responsable2_id ?? null,
+      responsable_nombre: anterior?.responsable?.nombre ?? null,
     });
   }
   aGenerar.sort((a, b) => a.fecha_cierre.localeCompare(b.fecha_cierre) || a.nombre.localeCompare(b.nombre));
@@ -282,6 +313,13 @@ export async function generarBalancesDelAnio(anio: number) {
       cliente_id: b.cliente_id,
       anio_fiscal: anio,
       fecha_cierre: b.fecha_cierre,
+      responsable_id: b.responsable_id,
+      responsable2_id: b.responsable2_id,
+      // Hay alguien heredado del año anterior → nace sin confirmar (cuenta
+      // como "Sin asignar" en el semáforo hasta que se confirme o cambie,
+      // ver calcularEstado). Si no hay nadie para heredar, no hay nada que
+      // confirmar.
+      responsable_confirmado: !(b.responsable_id || b.responsable2_id),
       estado: "sin_asignar",
     })),
     { onConflict: "cliente_id,anio_fiscal", ignoreDuplicates: true }
@@ -289,6 +327,38 @@ export async function generarBalancesDelAnio(anio: number) {
   if (error) return { error: error.message };
   revalidatePath("/", "layout");
   return { ok: true, creados: aGenerar.length };
+}
+
+// Confirmar (o simplemente dejar pasar) el responsable heredado del año
+// anterior: saca la marca de "sin confirmar" y recalcula el Estado como
+// corresponde ahora que alguien lo revisó. Cambiarlo desde el desplegable
+// de Seguimiento (updateBalance) también cuenta como confirmación.
+export async function confirmarResponsableBalance(id: string) {
+  try {
+    await requireAreaOrAdmin("contable");
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "No autorizado." };
+  }
+  const admin = createAdminClient();
+  const { data: actual } = await admin
+    .from("balances")
+    .select("estado, estado_eecc, responsable_id, responsable2_id, asignado_fecha")
+    .eq("id", id)
+    .maybeSingle();
+  if (!actual) return { error: "Balance no encontrado." };
+
+  const update: Record<string, unknown> = { responsable_confirmado: true, updated_at: new Date().toISOString() };
+  if (!ESTADOS_MANUALES.includes(actual.estado)) {
+    const nuevoEstado = calcularEstado({ ...actual, responsable_confirmado: true });
+    update.estado = nuevoEstado;
+    if (nuevoEstado === "asignado" && !actual.asignado_fecha) {
+      update.asignado_fecha = new Date().toISOString();
+    }
+  }
+  const { error } = await admin.from("balances").update(update).eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function crearBalance(data: {
