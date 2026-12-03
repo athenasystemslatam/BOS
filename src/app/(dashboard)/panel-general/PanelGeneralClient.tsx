@@ -253,6 +253,12 @@ export function PanelGeneralClient({
     return GRUPOS;
   }, [filtroArea]);
   const columnasVisibles = gruposVisibles.flatMap((g) => g.cols.map((c) => ({ ...c, grupo: g.key })));
+  // El atajo de "una sola columna ocupa las dos filas" (ver <thead> de la
+  // derecha) solo es seguro cuando hay al menos un grupo de varias columnas
+  // visible que le dé contenido real a la fila 2 — si no, la fila 2 queda
+  // sin ninguna celda y colapsa a altura casi nula, desalineando esta tabla
+  // con la de Cliente (que siempre reserva el alto de las dos filas).
+  const hayGrupoMultiple = gruposVisibles.some((g) => g.cols.length > 1);
 
   // Datos por fila que comparten las dos mitades de la tabla (Cliente a la
   // izquierda, el resto a la derecha) — así no se recalculan/desincronizan.
@@ -797,7 +803,7 @@ export function PanelGeneralClient({
                       3 subcolumnas, sí se abre en dos filas. */}
                   <tr>
                     {gruposVisibles.map((g, gi) => {
-                      const unaSola = g.cols.length === 1;
+                      const unaSola = g.cols.length === 1 && hayGrupoMultiple;
                       if (unaSola) {
                         return (
                           <th
@@ -864,7 +870,7 @@ export function PanelGeneralClient({
                       línea continua. */}
                   <tr>
                     {gruposVisibles.flatMap((g, gi) =>
-                      g.cols.length === 1
+                      g.cols.length === 1 && hayGrupoMultiple
                         ? []
                         : g.cols.map((c, i) => (
                             <th
