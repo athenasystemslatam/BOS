@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useMemo, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, ChevronDown, Check, Square, MoreHorizontal } from "lucide-react";
+import { Plus, ChevronDown, Check, Square, MoreHorizontal, Search, X } from "lucide-react";
 import clsx from "clsx";
 import { updateBalance, getFichaCliente, actualizarFechasPresentacion, confirmarResponsableBalance } from "./actions";
 import { NuevoBalanceModal } from "./NuevoBalanceModal";
@@ -150,6 +150,7 @@ export function ContableClient({
   const [showGenerar, setShowGenerar] = useState(false);
   const [filterResp, setFilterResp] = useState("");
   const [filterMesCierre, setFilterMesCierre] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [filtroRapido, setFiltroRapido] = useState<FiltroRapido>("todos");
   const [mostrarEquipo, setMostrarEquipo] = useState(false);
   const [editandoClienteId, setEditandoClienteId] = useState<string | null>(null);
@@ -314,6 +315,14 @@ export function ContableClient({
     return porResp.filter((b) => Number(b.fecha_cierre.slice(5, 7)) === Number(filterMesCierre));
   }, [porResp, filterMesCierre]);
 
+  // Búsqueda por empresa (mismo criterio que Sueldos → Seguimiento: por
+  // nombre, no por CUIT) — se combina con el resto antes de los filtros rápidos.
+  const porRespMesYBusqueda = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return porRespYMes;
+    return porRespYMes.filter((b) => b.clientes?.nombre.toLowerCase().includes(q));
+  }, [porRespYMes, searchQuery]);
+
   // Predicado de cada filtro rápido — "Vencidos"/"Vencen en 30 días" nunca
   // cuentan lo ya finalizado ni lo frenado (no tiene sentido evaluarlos).
   // Los "No corresponde" solo aparecen en su propio filtro.
@@ -346,24 +355,24 @@ export function ContableClient({
   // cascada: cada chip cuenta como si fuera el único filtro aplicado).
   const conteosFiltro = useMemo(
     () => ({
-      todos: porRespYMes.length,
-      vencidos: porRespYMes.filter((b) => cumpleFiltro(b, "vencidos")).length,
-      vencen30: porRespYMes.filter((b) => cumpleFiltro(b, "vencen30")).length,
-      mis: porRespYMes.filter((b) => cumpleFiltro(b, "mis")).length,
-      sin_asignar: porRespYMes.filter((b) => cumpleFiltro(b, "sin_asignar")).length,
-      frenados: porRespYMes.filter((b) => cumpleFiltro(b, "frenados")).length,
-      no_corresponde: porRespYMes.filter((b) => cumpleFiltro(b, "no_corresponde")).length,
+      todos: porRespMesYBusqueda.length,
+      vencidos: porRespMesYBusqueda.filter((b) => cumpleFiltro(b, "vencidos")).length,
+      vencen30: porRespMesYBusqueda.filter((b) => cumpleFiltro(b, "vencen30")).length,
+      mis: porRespMesYBusqueda.filter((b) => cumpleFiltro(b, "mis")).length,
+      sin_asignar: porRespMesYBusqueda.filter((b) => cumpleFiltro(b, "sin_asignar")).length,
+      frenados: porRespMesYBusqueda.filter((b) => cumpleFiltro(b, "frenados")).length,
+      no_corresponde: porRespMesYBusqueda.filter((b) => cumpleFiltro(b, "no_corresponde")).length,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [porRespYMes, miId]
+    [porRespMesYBusqueda, miId]
   );
 
-  // Filas finales: responsable + mes de cierre + filtro rápido, ordenadas por fecha de cierre.
+  // Filas finales: responsable + mes de cierre + búsqueda + filtro rápido, ordenadas por fecha de cierre.
   const filas = useMemo(() => {
-    const list = porRespYMes.filter((b) => cumpleFiltro(b, filtroRapido));
+    const list = porRespMesYBusqueda.filter((b) => cumpleFiltro(b, filtroRapido));
     return [...list].sort((a, b) => a.fecha_cierre.localeCompare(b.fecha_cierre));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [porRespYMes, filtroRapido, miId]);
+  }, [porRespMesYBusqueda, filtroRapido, miId]);
 
   // Ítems 93/115: 855, F899, F713 y F657 aceptan "N/A" en la base pero la
   // casilla binaria no lo puede representar sin perderlo al tocarla — mismo
@@ -487,6 +496,25 @@ export function ContableClient({
         ))}
 
         <div className="flex-1" />
+
+        <div className="relative max-w-xs w-full sm:w-48">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-300 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Buscar cliente..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-7 pr-7 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-400 focus:border-emerald-400 placeholder:text-gray-300 bg-white"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500"
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
 
         <div className="relative">
           <select
@@ -626,7 +654,7 @@ export function ContableClient({
             {filas.length === 0 && (
               <tr>
                 <td colSpan={19} className="text-center text-gray-400 text-sm py-16">
-                  {filterResp || filterMesCierre || filtroRapido !== "todos"
+                  {filterResp || filterMesCierre || searchQuery || filtroRapido !== "todos"
                     ? "Sin resultados para el filtro aplicado"
                     : `No hay balances cargados para ${anio}`}
                 </td>
