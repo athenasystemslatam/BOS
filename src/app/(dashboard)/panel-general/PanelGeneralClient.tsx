@@ -771,7 +771,16 @@ export function PanelGeneralClient({
                 onWheel={() => { ladoActivoRef.current = "body"; }}
                 className="flex-1 min-w-0 overflow-auto pr-[26px] [scrollbar-gutter:stable]"
               >
-                <table className="w-full min-w-[1010px] border-separate border-spacing-0 text-[12.5px] table-fixed">
+                {/* min-width = suma real de las columnas del colgroup de
+                    abajo (170px por columna de servicio + Tipo/Estado/admin).
+                    Antes era un número fijo (1010px, calculado para las 6
+                    columnas de servicio): al filtrar a un área de una sola
+                    columna sobraba ancho y el navegador lo repartía entre las
+                    columnas de ancho fijo, desalineando encabezado y celdas. */}
+                <table
+                  className="w-full border-separate border-spacing-0 text-[12.5px] table-fixed"
+                  style={{ minWidth: columnasVisibles.length * 170 + 132 + 116 + (isAdmin ? 190 : 0) }}
+                >
                 <colgroup>
                   {columnasVisibles.map((c) => (
                     <col key={c.key} className="w-[170px]" />
