@@ -647,7 +647,7 @@ export function MonotributoClient({
                         </button>
                       )}
                       {puedeEditar && (
-                        <button onClick={() => setBajandoServicio(s)} title="Dar de baja este servicio" className="text-gray-300 hover:text-danger transition-colors">
+                        <button onClick={() => setBajandoServicio(s)} title="Dar de baja de Monotributo" className="text-gray-400 hover:text-danger transition-colors">
                           <UserMinus size={13} />
                         </button>
                       )}

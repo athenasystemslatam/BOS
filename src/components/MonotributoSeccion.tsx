@@ -29,6 +29,8 @@ import {
   type CampoRevision,
   type Gravedad,
 } from "@/lib/monotributo";
+import { useRouter } from "next/navigation";
+import { DarDeBajaServicioModal } from "@/components/DarDeBajaServicioModal";
 
 const MARCA: Record<Gravedad, string> = {
   rojo: "bg-red-50 border-red-300",
@@ -53,6 +55,8 @@ export function MonotributoSeccion({
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [nota, setNota] = useState("");
   const [verDeuda, setVerDeuda] = useState(false);
+  const [dandoDeBaja, setDandoDeBaja] = useState(false);
+  const router = useRouter();
   const [guardando, startGuardar] = useTransition();
   const { ofrecer, aviso: avisoDeshacer } = useDeshacer();
 
@@ -391,6 +395,31 @@ export function MonotributoSeccion({
       )}
 
       <HistorialCliente clienteId={clienteId} puedeRevertir={puedeEditar} onRevertido={recargar} />
+
+      {/* Baja del servicio Monotributo (no del cliente): misma ventana que el ícono de la fila. */}
+      {puedeEditar && (
+        <div className="pt-2 border-t border-gray-100">
+          <button
+            type="button"
+            onClick={() => setDandoDeBaja(true)}
+            className="text-[12px] font-medium text-danger border border-red-200 rounded-lg px-3 py-1.5 hover:bg-red-50 transition-colors"
+          >
+            Dar de baja de Monotributo
+          </button>
+          <p className="text-[10.5px] text-gray-400 mt-1">Solo quita el servicio Monotributo; el cliente y sus otros servicios siguen activos.</p>
+        </div>
+      )}
+      {dandoDeBaja && (
+        <DarDeBajaServicioModal
+          clienteId={clienteId}
+          clienteNombre={nombreCliente ?? "—"}
+          servicio="monotributo"
+          subtipo="general"
+          servicioLabel="Monotributo"
+          onClose={() => setDandoDeBaja(false)}
+          onConfirmado={() => { setDandoDeBaja(false); recargar(); router.refresh(); }}
+        />
+      )}
 
       {datos.updated_at && (
         <p className="text-[10.5px] text-gray-400">Última modificación: {fmtFechaHoraAR(datos.updated_at)}</p>
