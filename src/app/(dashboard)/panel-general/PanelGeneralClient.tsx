@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Download, Pencil, Plus, Search, X } from "lucide-react";
+import { Download, Pencil, Plus, Search } from "lucide-react";
 import clsx from "clsx";
 import { EquipoMiembro, TipoContribuyente, VistEmpresa } from "@/types";
 import { NuevoClienteModal } from "./NuevoClienteModal";
@@ -44,6 +44,10 @@ const VISTA_FIELD: Record<string, keyof VistEmpresa> = {
 const RESPONSABLE_FIELDS = Object.values(VISTA_FIELD);
 
 const TODAS_LAS_COLUMNAS = new Set<string>(GRUPOS.flatMap((g) => g.cols.map((c) => c.key as string)));
+
+// Valor especial del filtro de responsable para "sin responsable asignado"
+// (en vez de un nombre real) — unifica lo que antes era un toggle aparte.
+const SIN_RESPONSABLE = "__sin__";
 
 const TIPO_CONTRIB_LABEL: Record<TipoContribuyente, string> = {
   empresa: "Empresa",
@@ -109,7 +113,6 @@ export function PanelGeneralClient({
 }) {
   const [search, setSearch] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<TipoContribuyente | "">("");
-  const [soloSinResponsable, setSoloSinResponsable] = useState(false);
   const [filtroEstado, setFiltroEstado] = useState<"activos" | "inactivos" | "">("activos");
   const [filtroArea, setFiltroArea] = useState("");
   // Un no-admin que ya figura como responsable de al menos un cliente
@@ -182,24 +185,21 @@ export function PanelGeneralClient({
 
   const sinLiqSet = useMemo(() => new Set(sueldosSinLiquidadora), [sueldosSinLiquidadora]);
 
-  // Empresas activas con al menos un servicio activo sin responsable asignado
-  // — misma condición que ya pinta "Sin responsable" en cada celda, pero
-  // agregada para el filtro de un clic. No se guarda en ningún lado.
-  const empresasSinResponsable = useMemo(() => {
-    const set = new Set<string>();
-    for (const empresa of empresas) {
-      if (empresa.estado !== "activo") continue;
-      const activos = serviciosActivos[empresa.id] ?? [];
-      for (const key of activos) {
-        const field = VISTA_FIELD[key];
-        if (field && !empresa[field]) {
-          set.add(empresa.id);
-          break;
-        }
-      }
-    }
-    return set;
-  }, [empresas, serviciosActivos]);
+  // Filtrando por un área puntual, solo tiene sentido mostrar su columna de
+  // responsable (no las otras 3 áreas sin relación con el filtro elegido).
+  // Se calcula antes de "filtradas" porque el filtro "Sin responsable" la usa.
+  const gruposVisibles = useMemo(() => {
+    if (filtroArea && filtroArea !== "__ninguna__") return GRUPOS.filter((g) => g.key === filtroArea);
+    return GRUPOS;
+  }, [filtroArea]);
+
+  const columnasVisibles = gruposVisibles.flatMap((g) => g.cols.map((c) => ({ ...c, grupo: g.key })));
+  // El atajo de "una sola columna ocupa las dos filas" (ver <thead> de la
+  // derecha) solo es seguro cuando hay al menos un grupo de varias columnas
+  // visible que le dé contenido real a la fila 2 — si no, la fila 2 queda
+  // sin ninguna celda y colapsa a altura casi nula, desalineando esta tabla
+  // con la de Cliente (que siempre reserva el alto de las dos filas).
+  const hayGrupoMultiple = gruposVisibles.some((g) => g.cols.length > 1);
 
   // KPIs de cabecera — sobre todas las columnas de servicio. No piden datos
   // nuevos: salen de lo que ya llega por props.
@@ -229,11 +229,17 @@ export function PanelGeneralClient({
       if (filtroTipo && e.tipo_contribuyente !== filtroTipo) return false;
       if (filtroEstado === "activos" && e.estado !== "activo") return false;
       if (filtroEstado === "inactivos" && e.estado === "activo") return false;
-      if (soloSinResponsable && !empresasSinResponsable.has(e.id)) return false;
-      // "Cualquier área": alcanza con que la persona sea responsable de un
-      // solo servicio (ej. solo IVA) para que la empresa aparezca — no hace
-      // falta que lo sea en todas.
-      if (filtroResponsable && !RESPONSABLE_FIELDS.some((f) => e[f] === filtroResponsable)) return false;
+      if (filtroResponsable === SIN_RESPONSABLE) {
+        // Respeta el área elegida (columnasVisibles ya viene acotada a esa
+        // sola columna) — si no hay área elegida, mira cualquiera de las 6.
+        const activos = serviciosActivos[e.id] ?? [];
+        if (!columnasVisibles.some((c) => activos.includes(c.key) && !e[VISTA_FIELD[c.key]])) return false;
+      } else if (filtroResponsable && !RESPONSABLE_FIELDS.some((f) => e[f] === filtroResponsable)) {
+        // "Cualquier área": alcanza con que la persona sea responsable de un
+        // solo servicio (ej. solo IVA) para que la empresa aparezca — no
+        // hace falta que lo sea en todas.
+        return false;
+      }
       if (filtroArea) {
         const activos = serviciosActivos[e.id] ?? [];
         if (filtroArea === "__ninguna__") {
@@ -244,22 +250,7 @@ export function PanelGeneralClient({
       }
       return true;
     });
-  }, [empresas, search, filtroTipo, filtroEstado, soloSinResponsable, empresasSinResponsable, filtroResponsable, filtroArea, serviciosActivos]);
-
-  // Filtrando por un área puntual, solo tiene sentido mostrar su columna de
-  // responsable (no las otras 3 áreas sin relación con el filtro elegido).
-  const gruposVisibles = useMemo(() => {
-    if (filtroArea && filtroArea !== "__ninguna__") return GRUPOS.filter((g) => g.key === filtroArea);
-    return GRUPOS;
-  }, [filtroArea]);
-
-  const columnasVisibles = gruposVisibles.flatMap((g) => g.cols.map((c) => ({ ...c, grupo: g.key })));
-  // El atajo de "una sola columna ocupa las dos filas" (ver <thead> de la
-  // derecha) solo es seguro cuando hay al menos un grupo de varias columnas
-  // visible que le dé contenido real a la fila 2 — si no, la fila 2 queda
-  // sin ninguna celda y colapsa a altura casi nula, desalineando esta tabla
-  // con la de Cliente (que siempre reserva el alto de las dos filas).
-  const hayGrupoMultiple = gruposVisibles.some((g) => g.cols.length > 1);
+  }, [empresas, search, filtroTipo, filtroEstado, filtroResponsable, filtroArea, serviciosActivos, columnasVisibles]);
 
   // Contador "sin responsable" sobre lo ya filtrado (búsqueda + tipo + estado
   // + responsable + área) — a diferencia de kpi.sinResp (cabecera, global,
@@ -404,7 +395,7 @@ export function PanelGeneralClient({
   }
 
   function verSinAsignar() {
-    setSoloSinResponsable(true);
+    setFiltroResponsable(SIN_RESPONSABLE);
     setSearch("");
   }
 
@@ -484,6 +475,7 @@ export function PanelGeneralClient({
             className="text-[12.5px] text-ink border border-line-input rounded-[9px] pl-3 pr-2 py-[9px] bg-paper outline-none focus:border-bordo"
           >
             <option value="">Cualquier responsable</option>
+            <option value={SIN_RESPONSABLE}>— Sin responsable —</option>
             {equipo.map((m) => (
               <option key={m.id} value={m.nombre}>{m.nombre}</option>
             ))}
@@ -547,16 +539,6 @@ export function PanelGeneralClient({
           )}
           {isAdmin && <BackupButton modulo="panel-general" />}
           {isAdmin && <GuardarBackupStorageButton modulo="panel-general" />}
-
-          {soloSinResponsable && (
-            <button
-              onClick={() => setSoloSinResponsable(false)}
-              className="flex items-center gap-1.5 bg-alerta-bg text-alerta-fg text-xs font-semibold px-2.5 py-[7px] rounded-full hover:brightness-[0.98] transition-[filter]"
-            >
-              Sin asignar
-              <X size={12} />
-            </button>
-          )}
 
           {puedeCrearCliente && (
             <button
