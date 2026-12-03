@@ -2,6 +2,22 @@
 
 Cada sesión (Giuliana / Matías, cualquier cuenta de Claude) deja acá qué hizo y qué quedó pendiente, para que la siguiente no lo tenga que adivinar. Ver reglas en `CLAUDE.md` → "Dos cuentas / dos colaboradores".
 
+## Sesión del 02-dic (Matías) — vencimientos de Contable vs calendario oficial de ARCA (sin cambios de código)
+
+- **Origen de la regla actual** (Balance = cierre + 135 · Ganancias = Balance · 855 = Balance + 25 · 899 = 855 · 657 = Balance + 25): copiada del Excel ESTATUS BALANCES (ítems 39-41 y 105/107 del estatus). La duda quedó abierta el 21-sep ("Matías la está consultando aparte", ver "Pendientes / decisiones abiertas") y nunca se cerró. Estatus del 02-dic: ítem 38 "REVISAR HECTOR", ítem 156 "Calendario / 2 formularios — CONSULTAR A HECTOR", ítem 65.
+- **Fuente oficial:** Agenda de Vencimientos de ARCA, https://seti.afip.gob.ar/av/seleccionVencimientos.do (formulario: fechas desde/hasta, terminación de CUIT, impuesto; Ganancias = 16, Bienes Personales = 4). Ya trae 2027.
+- **Ganancias / Balance (DJ F.713, sociedades, presentación)**, por mes de cierre, CUIT 0-1-2-3 / 4-5-6 / 7-8-9:
+  - Cierre ago/25: 13, 14, 15/01/26 · sep/25: 13, 18, 19/02/26 · oct/25: 13, 16, 17/03/26 · nov/25: 13, 14, 15/04/26 · dic/25: 13, 14, 15/05/26
+  - Cierre ene/26: 16, 17, 18/06/26 · feb/26: 13, 14, 15/07/26 · mar/26: 13, 14, 18/08/26 · abr/26: 14, 15, 16/09/26 · may/26: 13, 14, 15/10/26 · jun/26: 13, 16, 17/11/26
+  - Cierre jul/26: 14, 15, 16/12/26 · ago/26: 13, 14, 15/01/27 · sep/26: 15, 16, 17/02/27 · oct/26: 15, 16, 17/03/27 · nov/26: 13, 14, 15/04/27 · dic/26: 13, 14, 17/05/27 · ene/27: 14, 15, 16/06/27
+  - BOS (cierre + 135) erra de 1 a 7 días, sin distinguir CUIT y a veces en fin de semana. **Grave:** en cierres oct/nov/dic da una fecha **posterior** a la real para CUIT 0-3 (dic: BOS 15/05, ARCA 13/05) → un balance presentado tarde figura "en término".
+  - Las fechas manuales del 02-dic (VVG, 4 Fuegos, Anyx: 14, 15 y 16/12) coinciden con la fila oficial de cierre jul/26.
+- **F899 = DJ F.899/A** (Bienes Personales, acciones y participaciones, responsable sustituto): **anual, no depende del cierre.** Año 2025: 11, 12, 16/06/26 · año 2026: 11, 14, 15/06/27. La regla actual (= 855) no corresponde. Ojo: el ESTATUS original tenía el 899 "casi todo 01/06/2027" (ítem 132) y se reemplazó por la fórmula.
+- **F.855 y F.657:** no aparecen en la agenda (revisado Ganancias, Bienes Personales y Procedimiento). Falta saber qué son.
+- **Preguntas para Hector (ítem 156):** (1) ¿Ganancias/Balance con la fecha oficial por mes de cierre y CUIT? (2) ¿El 899 es el F.899/A anual de junio? (3) ¿Qué son el 855 y el 657 y cuándo vencen? ¿Alguno es el "régimen de información" del ítem 156?
+- **Propuesta (no empezada, espera a Hector):** calendario de Contable como el del F.931: tabla con las fechas oficiales (por mes de cierre + grupo de CUIT para Ganancias; por año + grupo para 899), cargada una vez por año. En Productividad → Configuración cada vencimiento elige "regla" (lo de hoy) o "calendario ARCA", **arranca en "regla"** para no cambiar nada de lo configurado por Giuliana. Sin dato oficial → estimación corrida a día hábil con aviso. Prórrogas y fecha manual siguen pisando todo. SQL solo aditivo (tabla nueva).
+- **Pendiente aparte:** ver si ARCA ya publicó el calendario F.931 2027 (la agenda ya trae 2027 para Ganancias).
+
 ## Sesión del 25-nov (cuenta athenasystems) — pedidos del DIAGNOSTICO (U1, U3, A6, V1, V2, V4, D1, D2) e Impuestos v2
 - **Backup:** el botón ya estaba arreglado desde el 19-nov (`28f05cd`: fallaba en tablas sin columna `id`). Verificado hoy: backup completo de 58 tablas / 8.632 filas, sin errores, guardado fuera del repo en `DocumentsBOS_Backups` de la PC de la cuenta. El backup semanal del 22-nov también terminó bien.
 - **Tareas automáticas (U1):** el middleware deja pasar `/api/cron/*` y `/api/alertas/*` (todas exigen `CRON_SECRET` adentro). Los workflows fallan y abren un issue si la respuesta no es 200; nuevo `vigia-tareas.yml` (diario) abre un issue si alguna tarea no terminó bien en su plazo o quedó desactivada. **Ojo:** desde este deploy Drive Sync, el reporte mensual y los mails diarios de Libros corren de verdad por primera vez desde agosto. No existe workflow para `/api/alertas/f931` (nunca existió): no se agregó porque empezaría a mandar mails a las liquidadoras.
@@ -421,7 +437,7 @@ Decisiones:
 
 ## Pendientes / decisiones abiertas
 
-- **Contable — fórmula de vencimientos** (VTO Balance = cierre + 135 días, VTO 855 = cierre + 160 días): Matías la está consultando aparte, puede cambiar. (21-sep-2026)
+- **Contable — fórmula de vencimientos** (VTO Balance = cierre + 135 días, VTO 855 = cierre + 160 días): Matías la está consultando aparte, puede cambiar. (21-sep-2026) — **Sigue abierta al 02-dic:** comparada con la agenda de ARCA, consulta a Hector pendiente (ver sesión del 02-dic arriba).
 - **Reparto de Cartera** (artifact aparte, no está en el repo): faltan cargar 10 clientes de Monotributo sin responsable. (21-sep-2026)
 
 ### Resueltas (ya no son pendientes — quedaban anotadas acá desactualizadas)
