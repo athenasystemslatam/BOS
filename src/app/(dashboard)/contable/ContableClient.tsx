@@ -21,6 +21,7 @@ import {
 import { EditarClienteModal } from "../panel-general/EditarClienteModal";
 import { DarDeBajaServicioModal } from "@/components/DarDeBajaServicioModal";
 import type { EquipoMiembro } from "@/types";
+import { MESES_NOMBRES } from "@/lib/vencimientos";
 
 // Grupos de columnas de la tabla (diseño nuevo): una franja de color suave
 // por bloque arriba del encabezado, para orientarse más rápido en una tabla
@@ -146,6 +147,7 @@ export function ContableClient({
   const [showModal, setShowModal] = useState(false);
   const [showGenerar, setShowGenerar] = useState(false);
   const [filterResp, setFilterResp] = useState("");
+  const [filterMesCierre, setFilterMesCierre] = useState("");
   const [filtroRapido, setFiltroRapido] = useState<FiltroRapido>("todos");
   const [mostrarEquipo, setMostrarEquipo] = useState(false);
   const [editandoClienteId, setEditandoClienteId] = useState<string | null>(null);
@@ -290,6 +292,13 @@ export function ContableClient({
     );
   }, [balances, filterResp]);
 
+  // Por mes de cierre — se combina con el de responsable antes de los
+  // filtros rápidos, igual que porResp.
+  const porRespYMes = useMemo(() => {
+    if (!filterMesCierre) return porResp;
+    return porResp.filter((b) => Number(b.fecha_cierre.slice(5, 7)) === Number(filterMesCierre));
+  }, [porResp, filterMesCierre]);
+
   // Predicado de cada filtro rápido — "Vencidos"/"Vencen en 30 días" nunca
   // cuentan lo ya finalizado ni lo frenado (no tiene sentido evaluarlos).
   // Los "No corresponde" solo aparecen en su propio filtro.
@@ -322,24 +331,24 @@ export function ContableClient({
   // cascada: cada chip cuenta como si fuera el único filtro aplicado).
   const conteosFiltro = useMemo(
     () => ({
-      todos: porResp.length,
-      vencidos: porResp.filter((b) => cumpleFiltro(b, "vencidos")).length,
-      vencen30: porResp.filter((b) => cumpleFiltro(b, "vencen30")).length,
-      mis: porResp.filter((b) => cumpleFiltro(b, "mis")).length,
-      sin_asignar: porResp.filter((b) => cumpleFiltro(b, "sin_asignar")).length,
-      frenados: porResp.filter((b) => cumpleFiltro(b, "frenados")).length,
-      no_corresponde: porResp.filter((b) => cumpleFiltro(b, "no_corresponde")).length,
+      todos: porRespYMes.length,
+      vencidos: porRespYMes.filter((b) => cumpleFiltro(b, "vencidos")).length,
+      vencen30: porRespYMes.filter((b) => cumpleFiltro(b, "vencen30")).length,
+      mis: porRespYMes.filter((b) => cumpleFiltro(b, "mis")).length,
+      sin_asignar: porRespYMes.filter((b) => cumpleFiltro(b, "sin_asignar")).length,
+      frenados: porRespYMes.filter((b) => cumpleFiltro(b, "frenados")).length,
+      no_corresponde: porRespYMes.filter((b) => cumpleFiltro(b, "no_corresponde")).length,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [porResp, miId]
+    [porRespYMes, miId]
   );
 
-  // Filas finales: responsable + filtro rápido, ordenadas por fecha de cierre.
+  // Filas finales: responsable + mes de cierre + filtro rápido, ordenadas por fecha de cierre.
   const filas = useMemo(() => {
-    const list = porResp.filter((b) => cumpleFiltro(b, filtroRapido));
+    const list = porRespYMes.filter((b) => cumpleFiltro(b, filtroRapido));
     return [...list].sort((a, b) => a.fecha_cierre.localeCompare(b.fecha_cierre));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [porResp, filtroRapido, miId]);
+  }, [porRespYMes, filtroRapido, miId]);
 
   // Ítems 93/115: 855, F899, F713 y F657 aceptan "N/A" en la base pero la
   // casilla binaria no lo puede representar sin perderlo al tocarla — mismo
@@ -477,6 +486,20 @@ export function ContableClient({
           </select>
           <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
         </div>
+
+        <div className="relative">
+          <select
+            value={filterMesCierre}
+            onChange={(e) => setFilterMesCierre(e.target.value)}
+            className="appearance-none text-xs text-gray-600 bg-white border border-gray-200 rounded-lg pl-2.5 pr-7 py-1.5 focus:outline-none focus:border-emerald-400 cursor-pointer"
+          >
+            <option value="">Todos los meses de cierre</option>
+            {MESES_NOMBRES.slice(1).map((nombre, i) => (
+              <option key={nombre} value={i + 1}>{nombre}</option>
+            ))}
+          </select>
+          <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        </div>
       </div>
 
       {/* Table */}
@@ -588,7 +611,7 @@ export function ContableClient({
             {filas.length === 0 && (
               <tr>
                 <td colSpan={19} className="text-center text-gray-400 text-sm py-16">
-                  {filterResp || filtroRapido !== "todos"
+                  {filterResp || filterMesCierre || filtroRapido !== "todos"
                     ? "Sin resultados para el filtro aplicado"
                     : `No hay balances cargados para ${anio}`}
                 </td>
