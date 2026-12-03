@@ -111,6 +111,7 @@ export function PanelGeneralClient({
   const [filtroTipo, setFiltroTipo] = useState<TipoContribuyente | "">("");
   const [soloSinResponsable, setSoloSinResponsable] = useState(false);
   const [filtroEstado, setFiltroEstado] = useState<"activos" | "inactivos" | "">("activos");
+  const [filtroArea, setFiltroArea] = useState("");
   // Un no-admin que ya figura como responsable de al menos un cliente
   // arranca viendo su propia cartera en vez de "Cualquier responsable" — un
   // admin sigue viendo todo por defecto. La vista guarda nombres (no ids)
@@ -233,9 +234,17 @@ export function PanelGeneralClient({
       // solo servicio (ej. solo IVA) para que la empresa aparezca — no hace
       // falta que lo sea en todas.
       if (filtroResponsable && !RESPONSABLE_FIELDS.some((f) => e[f] === filtroResponsable)) return false;
+      if (filtroArea) {
+        const activos = serviciosActivos[e.id] ?? [];
+        if (filtroArea === "__ninguna__") {
+          if (activos.some((k) => TODAS_LAS_COLUMNAS.has(k))) return false;
+        } else if (!activos.some((k) => k.startsWith(filtroArea + ":"))) {
+          return false;
+        }
+      }
       return true;
     });
-  }, [empresas, search, filtroTipo, filtroEstado, soloSinResponsable, empresasSinResponsable, filtroResponsable]);
+  }, [empresas, search, filtroTipo, filtroEstado, soloSinResponsable, empresasSinResponsable, filtroResponsable, filtroArea, serviciosActivos]);
 
   const gruposVisibles = GRUPOS;
   const columnasVisibles = gruposVisibles.flatMap((g) => g.cols.map((c) => ({ ...c, grupo: g.key })));
@@ -471,6 +480,18 @@ export function PanelGeneralClient({
             <option value="activos">Activos</option>
             <option value="inactivos">Inactivos</option>
             <option value="">Todos</option>
+          </select>
+
+          <select
+            value={filtroArea}
+            onChange={(e) => setFiltroArea(e.target.value)}
+            className="text-[12.5px] text-ink border border-line-input rounded-[9px] pl-3 pr-2 py-[9px] bg-paper outline-none focus:border-bordo"
+          >
+            <option value="">Cualquier área</option>
+            {GRUPOS.map((g) => (
+              <option key={g.key} value={g.key}>{g.label}</option>
+            ))}
+            <option value="__ninguna__">Sin ningún área</option>
           </select>
 
           {isAdmin && (
