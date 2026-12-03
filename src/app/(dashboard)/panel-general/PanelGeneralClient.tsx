@@ -252,6 +252,7 @@ export function PanelGeneralClient({
     if (filtroArea && filtroArea !== "__ninguna__") return GRUPOS.filter((g) => g.key === filtroArea);
     return GRUPOS;
   }, [filtroArea]);
+
   const columnasVisibles = gruposVisibles.flatMap((g) => g.cols.map((c) => ({ ...c, grupo: g.key })));
   // El atajo de "una sola columna ocupa las dos filas" (ver <thead> de la
   // derecha) solo es seguro cuando hay al menos un grupo de varias columnas
@@ -259,6 +260,22 @@ export function PanelGeneralClient({
   // sin ninguna celda y colapsa a altura casi nula, desalineando esta tabla
   // con la de Cliente (que siempre reserva el alto de las dos filas).
   const hayGrupoMultiple = gruposVisibles.some((g) => g.cols.length > 1);
+
+  // Contador "sin responsable" sobre lo ya filtrado (búsqueda + tipo + estado
+  // + responsable + área) — a diferencia de kpi.sinResp (cabecera, global,
+  // cuenta servicios en toda la cartera), este cuenta clientes dentro de la
+  // vista actual, y solo mirando las columnas visibles (si hay un área
+  // elegida, solo esa).
+  const sinRespFiltrado = useMemo(() => {
+    let count = 0;
+    for (const e of filtradas) {
+      if (e.estado !== "activo") continue;
+      const activos = serviciosActivos[e.id] ?? [];
+      const falta = columnasVisibles.some((c) => activos.includes(c.key) && !e[VISTA_FIELD[c.key]]);
+      if (falta) count++;
+    }
+    return count;
+  }, [filtradas, columnasVisibles, serviciosActivos]);
 
   // Datos por fila que comparten las dos mitades de la tabla (Cliente a la
   // izquierda, el resto a la derecha) — así no se recalculan/desincronizan.
@@ -504,6 +521,19 @@ export function PanelGeneralClient({
             ))}
             <option value="__ninguna__">Sin ningún área</option>
           </select>
+
+          {sinRespFiltrado > 0 && (
+            <span
+              title={
+                filtroArea && filtroArea !== "__ninguna__"
+                  ? `${sinRespFiltrado} cliente${sinRespFiltrado !== 1 ? "s" : ""} de esta área sin responsable asignado`
+                  : `${sinRespFiltrado} cliente${sinRespFiltrado !== 1 ? "s" : ""} sin responsable asignado en esta vista`
+              }
+              className="inline-flex items-center gap-1.5 bg-alerta-bg text-alerta-fg text-xs font-semibold px-2.5 py-[7px] rounded-full"
+            >
+              {sinRespFiltrado} sin responsable
+            </span>
+          )}
 
           {isAdmin && (
             <a
