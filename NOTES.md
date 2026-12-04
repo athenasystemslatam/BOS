@@ -30,6 +30,18 @@ Cada sesión (Giuliana / Matías, cualquier cuenta de Claude) deja acá qué hiz
 - **Commits:** `8d41f53` (feature), `11ff25c` (truncado Cliente), `725106f` (Balance PUB), `ff3f9ed` (CUIT), `7fd791c` (botón "+").
 - **Pendiente:** F.855 (ver arriba, espera decisión de Giuliana).
 
+## Sesión del 04-dic, parte 2 (Matías) — pantalla para cargar el Calendario ARCA sin SQL (ítem 91 bis, continuación)
+
+- **Por qué:** cargar 2027 se hizo entre los dos (Hector mandó la planilla, yo armé el SQL, Matías lo corrió en Supabase). Matías preguntó cómo se haría eso "si no hubiera IA" — antes no había forma sin editar la tabla a mano en Supabase. Mismo problema que ya se resolvió para Monotributo (`monotributo/calendario`, pegar texto tal como lo copia ARCA).
+- **Qué se agregó:** pantalla **Contable → Calendario ARCA** (`contable/calendario`), misma visibilidad que el resto de Contable (admin o equipo del módulo; edita cualquiera que no sea viewer/cobranzas/administrativo). Dos bloques, cada uno con la tabla ya cargada + una caja para pegar texto + vista previa + confirmación antes de pisar una fecha existente:
+  - **Ganancias/Balance PUB**: una línea por mes de cierre, 3 fechas (CUIT 0-3, 4-6, 7-9). Ej: `jul/26: 14/12/26, 15/12/26, 16/12/26`.
+  - **F.899 / F.657**: una línea por año fiscal, mismo formato de 3 fechas.
+  - Acepta variantes razonables (tab o `;` entre columnas, fechas "sueltas" tipo `14, 15, 16/12/26` completando mes/año con la fecha completa de la misma línea) — mismo criterio permisivo que Monotributo.
+  - No pisa nada "en limpio": si alguna fecha pegada ya existía con otro valor, pide confirmar antes de guardar. Borrar un cierre/año tiene su propio botón con confirmación.
+- **Sin SQL nuevo:** usa las mismas tablas `calendario_arca_ganancias` / `calendario_arca_anual` del ítem 91 original, con upsert (antes la carga inicial usaba `ignoreDuplicates`, ahora esta pantalla sí puede corregir una fecha mal cargada).
+- **Acceso:** ítem nuevo "Calendario ARCA" en el menú de Contable; también un link desde la tarjeta de Productividad → Configuración.
+- **Pendiente:** ninguno — queda disponible para cuando ARCA publique el calendario 2028 (o para corregir algo de 2027), sin depender de Claude Code.
+
 ## Sesión del 25-nov (cuenta athenasystems) — pedidos del DIAGNOSTICO (U1, U3, A6, V1, V2, V4, D1, D2) e Impuestos v2
 - **Backup:** el botón ya estaba arreglado desde el 19-nov (`28f05cd`: fallaba en tablas sin columna `id`). Verificado hoy: backup completo de 58 tablas / 8.632 filas, sin errores, guardado fuera del repo en `DocumentsBOS_Backups` de la PC de la cuenta. El backup semanal del 22-nov también terminó bien.
 - **Tareas automáticas (U1):** el middleware deja pasar `/api/cron/*` y `/api/alertas/*` (todas exigen `CRON_SECRET` adentro). Los workflows fallan y abren un issue si la respuesta no es 200; nuevo `vigia-tareas.yml` (diario) abre un issue si alguna tarea no terminó bien en su plazo o quedó desactivada. **Ojo:** desde este deploy Drive Sync, el reporte mensual y los mails diarios de Libros corren de verdad por primera vez desde agosto. No existe workflow para `/api/alertas/f931` (nunca existió): no se agregó porque empezaría a mandar mails a las liquidadoras.

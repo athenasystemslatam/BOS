@@ -84,6 +84,7 @@ const SECTIONS: {
       { href: "/contable",                label: "Seguimiento",   icon: BookOpen,        adminOnly: false },
       { href: "/contable/dashboard",      label: "Dashboard",     icon: LayoutDashboard, adminOnly: false },
       { href: "/contable/vencimientos",   label: "Vencimientos",  icon: Calendar,        adminOnly: false },
+      { href: "/contable/calendario",     label: "Calendario ARCA", icon: Calendar,      adminOnly: false },
       { href: "/contable/equipo",         label: "Equipo",        icon: Users,           adminOnly: false },
       { href: "/productividad/contable",  label: "Productividad", icon: TrendingUp,      adminOnly: true  },
     ],

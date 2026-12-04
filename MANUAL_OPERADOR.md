@@ -212,6 +212,9 @@ Admin → **Liquidadoras** → sección "Accesos bloqueados" → cargar el email
 **¿Cómo activo el Calendario ARCA de Contable (fechas reales en vez de la regla de días)?**  
 Admin → **Productividad** → **Configuración** → tarjeta "Contable — Calendario ARCA". Por cada vencimiento (Ganancias, Balance PUB, F.899, F.657) hay un desplegable: "Regla" (lo de siempre, cierre + N días) o "Calendario ARCA" (fecha real cargada). Se guarda solo, al cambiarlo. Tiene retorno total: podés alternar las veces que quieras, no borra ni pisa ningún dato. F.855 no tiene esta opción todavía (no se sabe qué es ni cuándo vence).
 
+**¿Cómo cargo o actualizo las fechas oficiales del Calendario ARCA de Contable (ej: cuando ARCA publique el calendario de un año nuevo)?**  
+Contable → **Calendario ARCA**, sin necesidad de SQL ni de pedírselo a Claude. Es una caja de texto donde pegás las fechas tal como las tenés (una línea por mes de cierre para Ganancias, o por año fiscal para F.899/F.657, con las 3 fechas de los grupos de CUIT). Te muestra una vista previa antes de guardar, y si vas a pisar una fecha que ya existía te pide confirmar. Tiene su propio botón para borrar un cierre o un año si te equivocaste.
+
 ---
 
 ## Contacto

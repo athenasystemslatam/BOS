@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { Trash2, Check } from "lucide-react";
 import {
   basesPermitidas,
@@ -242,6 +243,9 @@ export function ReglasVencimientosClient({
           })}
         </div>
         <MensajeError msg={errorFuentes} />
+        <Link href="/contable/calendario" className="inline-block mt-4 text-[12px] text-emerald-600 hover:text-emerald-700 font-medium">
+          Cargar o actualizar las fechas oficiales →
+        </Link>
       </Tarjeta>
 
       {/* Nivel 2 */}
