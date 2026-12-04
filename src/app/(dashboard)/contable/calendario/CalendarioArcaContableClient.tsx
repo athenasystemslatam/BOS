@@ -336,9 +336,13 @@ export function CalendarioArcaContableClient({
           o cambiar algo acá no afecta nada.
         </p>
       </div>
-      <div className="space-y-6 max-w-3xl">
-        <BloqueGanancias filas={ganancias} puedeEditar={puedeEditar} />
-        <BloqueAnual filas={anual} puedeEditar={puedeEditar} />
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 items-start">
+        <div className="xl:col-span-3">
+          <BloqueGanancias filas={ganancias} puedeEditar={puedeEditar} />
+        </div>
+        <div className="xl:col-span-2">
+          <BloqueAnual filas={anual} puedeEditar={puedeEditar} />
+        </div>
       </div>
     </div>
   );
