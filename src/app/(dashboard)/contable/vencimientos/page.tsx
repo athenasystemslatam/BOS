@@ -129,9 +129,14 @@ export default async function ContableVencimientosPage({
                     <tr key={b.id} className="group hover:bg-gray-50/50 transition-colors">
                       <td
                         title={b.clientes?.nombre ?? undefined}
-                        className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 font-medium text-gray-800 max-w-[180px] truncate cursor-default"
+                        className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 max-w-[180px] cursor-default"
                       >
-                        {b.clientes?.nombre ?? "—"}
+                        <div className="font-medium text-gray-800 truncate">{b.clientes?.nombre ?? "—"}</div>
+                        {b.clientes?.cuit && (
+                          <div className="text-[10px] text-gray-400 font-normal">
+                            {b.clientes.cuit.replace(/(\d{2})(\d{8})(\d)/, "$1-$2-$3")}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-gray-600">
                         {b.responsable?.nombre ?? "—"}
@@ -205,9 +210,14 @@ export default async function ContableVencimientosPage({
                   <tr key={b.id} className="group hover:bg-gray-50/50 transition-colors">
                     <td
                       title={b.clientes?.nombre ?? undefined}
-                      className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 font-medium text-gray-500 max-w-[180px] truncate cursor-default"
+                      className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 max-w-[180px] cursor-default"
                     >
-                      {b.clientes?.nombre ?? "—"}
+                      <div className="font-medium text-gray-500 truncate">{b.clientes?.nombre ?? "—"}</div>
+                      {b.clientes?.cuit && (
+                        <div className="text-[10px] text-gray-400 font-normal">
+                          {b.clientes.cuit.replace(/(\d{2})(\d{8})(\d)/, "$1-$2-$3")}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-gray-500">{b.responsable?.nombre ?? "—"}</td>
                     <td className="px-4 py-3 text-gray-400">
