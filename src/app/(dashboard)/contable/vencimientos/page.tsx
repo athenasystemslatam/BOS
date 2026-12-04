@@ -107,7 +107,7 @@ export default async function ContableVencimientosPage({
             <table className="w-full text-[12px] whitespace-nowrap">
               <thead>
                 <tr className="sticky top-0 z-20 text-[11px] font-semibold text-gray-400 uppercase tracking-wider shadow-[0_1px_0_0_#e5e7eb]">
-                  <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left">Cliente</th>
+                  <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left max-w-[180px]">Cliente</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Responsable</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance</th>
@@ -127,7 +127,12 @@ export default async function ContableVencimientosPage({
                   const { label, cls } = ESTADO_BALANCE[b.estado] ?? ESTADO_BALANCE.sin_asignar;
                   return (
                     <tr key={b.id} className="group hover:bg-gray-50/50 transition-colors">
-                      <td className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 font-medium text-gray-800">{b.clientes?.nombre ?? "—"}</td>
+                      <td
+                        title={b.clientes?.nombre ?? undefined}
+                        className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 font-medium text-gray-800 max-w-[180px] truncate cursor-default"
+                      >
+                        {b.clientes?.nombre ?? "—"}
+                      </td>
                       <td className="px-4 py-3 text-gray-600">
                         {b.responsable?.nombre ?? "—"}
                         {b.responsable2?.nombre && (
@@ -185,7 +190,7 @@ export default async function ContableVencimientosPage({
             <table className="w-full text-[12px] whitespace-nowrap">
               <thead>
                 <tr className="sticky top-0 z-20 text-[11px] font-semibold text-gray-400 uppercase tracking-wider shadow-[0_1px_0_0_#e5e7eb]">
-                  <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left">Cliente</th>
+                  <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left max-w-[180px]">Cliente</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Responsable</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance</th>
@@ -198,7 +203,12 @@ export default async function ContableVencimientosPage({
               <tbody className="divide-y divide-gray-50 text-gray-400">
                 {finalizados.map((b) => (
                   <tr key={b.id} className="group hover:bg-gray-50/50 transition-colors">
-                    <td className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 font-medium text-gray-500">{b.clientes?.nombre ?? "—"}</td>
+                    <td
+                      title={b.clientes?.nombre ?? undefined}
+                      className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 font-medium text-gray-500 max-w-[180px] truncate cursor-default"
+                    >
+                      {b.clientes?.nombre ?? "—"}
+                    </td>
                     <td className="px-4 py-3 text-gray-500">{b.responsable?.nombre ?? "—"}</td>
                     <td className="px-4 py-3 text-gray-400">
                       {new Date(b.fecha_cierre + "T00:00:00").toLocaleDateString("es-AR")}
