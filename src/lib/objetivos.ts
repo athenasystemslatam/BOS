@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { ReglaVto, TipoVto } from "@/lib/vencimientosContables";
+import type { FuenteVto, ReglaVto, TipoVto } from "@/lib/vencimientosContables";
 import { FAL_FECHA_CORTE_DEFAULT } from "@/lib/fal";
 
 // Ítem 67: objetivo general por área + excepción por cliente, en vez de
@@ -12,6 +12,10 @@ export type ObjetivoContable = {
   // Ítem 91: regla por vencimiento (base + días). Si falta, se arma desde
   // los dos números de arriba (ver resolverReglas).
   reglas_vto?: Partial<Record<TipoVto, ReglaVto>>;
+  // Calendario ARCA (dic-2026, fechas oficiales que mandó Hector): cada
+  // vencimiento elige su fuente, "regla" por default para no mover nada
+  // solo. Ver resolverFuentes / calcularVencimientos.
+  fuentes_vto?: Partial<Record<TipoVto, FuenteVto>>;
   // Ítem 70: a propósito en null hasta que dirección los defina con datos
   // reales del ciclo de cierres al 31/12/2026.
   dias_pedir_info_desde_cierre: number | null;

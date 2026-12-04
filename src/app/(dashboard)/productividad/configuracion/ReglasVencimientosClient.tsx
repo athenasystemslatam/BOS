@@ -6,14 +6,17 @@ import {
   basesPermitidas,
   describirRegla,
   LABEL_VTO,
+  TIPOS_CON_CALENDARIO_ARCA,
   TIPOS_VTO,
   type BaseVto,
+  type FuenteVto,
   type Prorroga,
   type ReglasVto,
   type TipoVto,
 } from "@/lib/vencimientosContables";
 import {
   guardarReglasVto,
+  guardarFuentesVto,
   crearProrroga,
   eliminarProrroga,
   guardarVtoManual,
@@ -56,10 +59,12 @@ function MensajeError({ msg }: { msg: string | null }) {
 
 export function ReglasVencimientosClient({
   reglasIniciales,
+  fuentesIniciales,
   prorrogasIniciales,
   manualesIniciales,
 }: {
   reglasIniciales: ReglasVto;
+  fuentesIniciales: Partial<Record<TipoVto, FuenteVto>>;
   prorrogasIniciales: Prorroga[];
   manualesIniciales: ManualListado[];
 }) {
@@ -77,6 +82,23 @@ export function ReglasVencimientosClient({
       if (r?.error) return setErrorReglas(r.error);
       setGuardadoReglas(true);
       setTimeout(() => setGuardadoReglas(false), 2000);
+    });
+  }
+
+  // ── Calendario ARCA (dic-2026) ──
+  const [fuentes, setFuentes] = useState<Partial<Record<TipoVto, FuenteVto>>>(fuentesIniciales);
+  const [errorFuentes, setErrorFuentes] = useState<string | null>(null);
+
+  function elegirFuente(tipo: TipoVto, fuente: FuenteVto) {
+    setErrorFuentes(null);
+    const next = { ...fuentes, [tipo]: fuente };
+    setFuentes(next);
+    startTransition(async () => {
+      const r = await guardarFuentesVto(next);
+      if (r?.error) {
+        setErrorFuentes(r.error);
+        setFuentes(fuentes); // se deshace el cambio en pantalla si el servidor lo rechaza
+      }
     });
   }
 
@@ -191,6 +213,35 @@ export function ReglasVencimientosClient({
           )}
         </div>
         <MensajeError msg={errorReglas} />
+      </Tarjeta>
+
+      {/* Calendario ARCA */}
+      <Tarjeta
+        titulo="Contable — Calendario ARCA (fechas oficiales, dic-2026)"
+        ayuda="Para cada vencimiento, elegí si se calcula con la regla de arriba o con las fechas reales de ARCA (copiadas a mano de la agenda oficial). Arranca en «Regla» para no mover nada solo — F.855 todavía no tiene calendario cargado."
+      >
+        <div className="space-y-2">
+          {TIPOS_VTO.map((tipo) => {
+            const disponible = TIPOS_CON_CALENDARIO_ARCA.includes(tipo);
+            const valor = fuentes[tipo] ?? "regla";
+            return (
+              <div key={tipo} className="flex items-center gap-2 text-sm">
+                <span className="w-24 font-medium text-gray-700">VTO {LABEL_VTO[tipo]}</span>
+                <select
+                  value={valor}
+                  disabled={!disponible || isPending}
+                  onChange={(e) => elegirFuente(tipo, e.target.value as FuenteVto)}
+                  className={`${INPUT} disabled:opacity-40 disabled:cursor-not-allowed`}
+                >
+                  <option value="regla">Regla (de arriba)</option>
+                  {disponible && <option value="calendario_arca">Calendario ARCA</option>}
+                </select>
+                {!disponible && <span className="text-[11px] text-gray-400">sin calendario cargado</span>}
+              </div>
+            );
+          })}
+        </div>
+        <MensajeError msg={errorFuentes} />
       </Tarjeta>
 
       {/* Nivel 2 */}

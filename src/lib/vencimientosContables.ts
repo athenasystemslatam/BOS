@@ -36,9 +36,59 @@ export function basesPermitidas(tipo: TipoVto): BaseVto[] {
   return ["cierre", ...TIPOS_VTO.slice(0, TIPOS_VTO.indexOf(tipo))];
 }
 
-export type OrigenVto = "regla" | "prorroga" | "manual";
+export type OrigenVto = "regla" | "prorroga" | "manual" | "calendario_arca";
 export type Vto = { fecha: string; origen: OrigenVto; motivo: string | null };
 export type VtosBalance = Record<TipoVto, Vto>;
+
+// Calendario ARCA (dic-2026): fechas oficiales copiadas a mano de la agenda
+// de ARCA (ver NOTES.md), alternativa a la regla general. Por default todo
+// sigue en "regla" — nadie lo prende solo. F.855 queda afuera: todavía no
+// sabemos qué es ni cuándo vence.
+export type FuenteVto = "regla" | "calendario_arca";
+export const TIPOS_CON_CALENDARIO_ARCA: TipoVto[] = ["balance", "ganancias", "f899", "f657"];
+export type GrupoCuit = "0-3" | "4-6" | "7-9";
+
+// Último dígito del CUIT → grupo (mismo criterio que F.931, ver GRUPOS_CUIT
+// en src/lib/vencimientos.ts).
+export function grupoCuit(cuit: string | null | undefined): GrupoCuit | null {
+  if (!cuit) return null;
+  const digitos = cuit.replace(/\D/g, "");
+  if (!digitos) return null;
+  const ultimo = Number(digitos.slice(-1));
+  if (Number.isNaN(ultimo)) return null;
+  if (ultimo <= 3) return "0-3";
+  if (ultimo <= 6) return "4-6";
+  return "7-9";
+}
+
+// Tabla de Ganancias: clave "anio-mes-grupo" (mes/año del cierre) → fecha
+// de vencimiento real. Balance se deriva de esta misma fecha (ver abajo),
+// no tiene tabla propia.
+export type CalendarioGanancias = Map<string, string>;
+export function claveCalendarioGanancias(cierre: string, grupo: GrupoCuit): string {
+  const [anio, mes] = cierre.slice(0, 10).split("-");
+  return `${anio}-${mes}-${grupo}`;
+}
+
+// F.899 y F.657 son anuales (no dependen del mes de cierre del cliente,
+// confirmado con los datos de Hector, dic-2026): clave "tipo-anioFiscal-grupo".
+export type CalendarioAnual = Map<string, string>;
+export function claveCalendarioAnual(tipo: TipoVto, anioFiscal: number, grupo: GrupoCuit): string {
+  return `${tipo}-${anioFiscal}-${grupo}`;
+}
+
+// Balance (Memoria + EECC + Informe de auditoría / Presentación Única de
+// Balances) = último día hábil del mes siguiente al de Ganancias, según lo
+// explicó Hector (dic-2026) — no es una cantidad fija de días del cierre.
+export function ultimoDiaHabilMesSiguiente(fecha: string): string {
+  const [y, m] = fecha.slice(0, 10).split("-").map(Number);
+  const mesSig = m === 12 ? 1 : m + 1;
+  const anioSig = m === 12 ? y + 1 : y;
+  const ultimoDia = new Date(Date.UTC(anioSig, mesSig, 0)).getUTCDate();
+  const d = new Date(Date.UTC(anioSig, mesSig - 1, ultimoDia));
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
 
 export type Prorroga = {
   id: string;
@@ -96,10 +146,15 @@ export function sumarDias(fecha: string, dias: number): string {
 }
 
 export function calcularVencimientos(
-  b: { fecha_cierre: string },
+  b: { fecha_cierre: string; anio_fiscal?: number; cuit?: string | null },
   reglas: ReglasVto,
   prorrogas: Prorroga[],
   manuales?: ManualesBalance,
+  calendarioArca?: {
+    fuentes: Partial<Record<TipoVto, FuenteVto>>;
+    ganancias: CalendarioGanancias;
+    anual: CalendarioAnual;
+  },
 ): VtosBalance {
   const cierre = b.fecha_cierre.slice(0, 10);
   const vtos = {} as VtosBalance;
@@ -121,6 +176,30 @@ export function calcularVencimientos(
     const fechaBase = base === "cierre" ? cierre : vtos[base].fecha;
     vtos[tipo] = { fecha: sumarDias(fechaBase, dias), origen: "regla", motivo: null };
   }
+
+  // Calendario ARCA: solo pisa lo que quedó en "regla" (prórroga y manual
+  // siguen ganando siempre) y solo para los tipos que el usuario prendió a
+  // propósito en Configuración — por default queda todo como estaba.
+  const grupo = calendarioArca ? grupoCuit(b.cuit) : null;
+  if (calendarioArca && grupo) {
+    const { fuentes, ganancias, anual } = calendarioArca;
+    if (fuentes.ganancias === "calendario_arca" && vtos.ganancias.origen === "regla") {
+      const real = ganancias.get(claveCalendarioGanancias(cierre, grupo));
+      if (real) vtos.ganancias = { fecha: real, origen: "calendario_arca", motivo: null };
+    }
+    if (fuentes.balance === "calendario_arca" && vtos.balance.origen === "regla") {
+      vtos.balance = { fecha: ultimoDiaHabilMesSiguiente(vtos.ganancias.fecha), origen: "calendario_arca", motivo: null };
+    }
+    if (typeof b.anio_fiscal === "number") {
+      for (const tipo of ["f899", "f657"] as const) {
+        if (fuentes[tipo] === "calendario_arca" && vtos[tipo].origen === "regla") {
+          const real = anual.get(claveCalendarioAnual(tipo, b.anio_fiscal, grupo));
+          if (real) vtos[tipo] = { fecha: real, origen: "calendario_arca", motivo: null };
+        }
+      }
+    }
+  }
+
   return vtos;
 }
 

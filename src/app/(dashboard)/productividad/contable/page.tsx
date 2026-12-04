@@ -39,7 +39,7 @@ export default async function ProductividadContablePage() {
         "id, cliente_id, anio_fiscal, fecha_cierre, estado, responsable_id, responsable2_id, " +
         "envio1_fecha, info_recibida_fecha, legalizado_fecha, presentado_fecha, " +
         "f855_estado, f899_estado, f713_estado, f657_estado, igj_presentacion, igj_tasa, f855_fecha, " +
-        "presentado_fecha_real, f855_fecha_real"
+        "presentado_fecha_real, f855_fecha_real, clientes(cuit)"
       ),
     // Ítem 118: todas las personas, no solo las activas — los dados de baja
     // siguen apareciendo con sus balances históricos, marcados "(inactivo)".
@@ -109,7 +109,7 @@ export default async function ProductividadContablePage() {
       for (const b of terminados) {
         // Ítem 124: sin fecha real (migración del 20-oct) no se mide.
         if (!b.presentado_fecha || !b.presentado_fecha_real) continue;
-        const vto = aFecha(vencimientos.resolver(b).balance.fecha);
+        const vto = aFecha(vencimientos.resolver({ ...b, cuit: b.clientes?.cuit }).balance.fecha);
         const margen = diffDias(new Date(b.presentado_fecha), vto);
         margenes.push(margen);
         if (margen >= 0) terminadosEnTermino++;

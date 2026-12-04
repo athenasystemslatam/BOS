@@ -68,6 +68,7 @@ export default async function ConfiguracionObjetivosPage() {
       <div className="mt-6">
         <ReglasVencimientosClient
           reglasIniciales={vencimientos.reglasGenerales}
+          fuentesIniciales={objetivoContable.fuentes_vto ?? {}}
           prorrogasIniciales={prorrogas}
           manualesIniciales={manuales}
         />

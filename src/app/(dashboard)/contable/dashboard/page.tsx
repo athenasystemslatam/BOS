@@ -41,7 +41,7 @@ export default async function ContableDashboardPage({
         // "En proceso" de "Sin empezar" (sin ellos todo daba 0%, ítem 122).
         "id, cliente_id, anio_fiscal, fecha_cierre, estado, f855_estado, presentado_fecha, f855_fecha, " +
         "envio1, info_recibida, estado_eecc, presentado_fecha_real, f855_fecha_real, " +
-        "clientes(nombre), " +
+        "clientes(nombre, cuit), " +
         "responsable:liquidadoras!balances_responsable_id_fkey(id, nombre), " +
         "responsable2:liquidadoras!balances_responsable2_id_fkey(id, nombre)"
       )
@@ -62,7 +62,7 @@ export default async function ContableDashboardPage({
   const equipoContable = (equipoRaw ?? []).filter((e) => equipoIdsContable.has(e.id));
 
   const conVtoTodos = balancesTodos.map((b) => {
-    const vtos = vencimientos.resolver(b);
+    const vtos = vencimientos.resolver({ ...b, cuit: b.clientes?.cuit });
     return {
       ...b,
       vtoBalance: aFecha(vtos.balance.fecha),

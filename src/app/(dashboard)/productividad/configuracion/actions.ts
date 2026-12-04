@@ -7,7 +7,9 @@ import { getContextoVencimientos } from "@/lib/vencimientosContablesServer";
 import {
   basesPermitidas,
   LABEL_VTO,
+  TIPOS_CON_CALENDARIO_ARCA,
   TIPOS_VTO,
+  type FuenteVto,
   type Prorroga,
   type ReglasVto,
   type TipoVto,
@@ -60,6 +62,20 @@ export async function guardarReglasVto(reglas: ReglasVto) {
     balance_dias_vto: reglas.balance.dias,
     f855_dias_vto_extra: reglas.f855.dias,
   });
+}
+
+// Calendario ARCA (dic-2026): por vencimiento, "regla" (lo de siempre) o
+// "calendario_arca" (fechas oficiales cargadas en Supabase). F.855 no entra
+// todavía — no se sabe qué es ni cuándo vence.
+export async function guardarFuentesVto(fuentes: Partial<Record<TipoVto, FuenteVto>>) {
+  for (const tipo of Object.keys(fuentes) as TipoVto[]) {
+    const valor = fuentes[tipo];
+    if (valor !== "regla" && valor !== "calendario_arca") return { error: `Fuente inválida para ${LABEL_VTO[tipo]}.` };
+    if (valor === "calendario_arca" && !TIPOS_CON_CALENDARIO_ARCA.includes(tipo)) {
+      return { error: `${LABEL_VTO[tipo]} todavía no tiene calendario ARCA cargado.` };
+    }
+  }
+  return guardarObjetivoArea("contable", { fuentes_vto: fuentes });
 }
 
 export async function crearProrroga(p: {
@@ -162,7 +178,7 @@ export async function buscarBalancesParaManual(query: string): Promise<BalancePa
   const [{ data }, contexto] = await Promise.all([
     admin
       .from("balances")
-      .select("id, cliente_id, anio_fiscal, fecha_cierre, clientes!inner(nombre)")
+      .select("id, cliente_id, anio_fiscal, fecha_cierre, clientes!inner(nombre, cuit)")
       .ilike("clientes.nombre", `%${query.trim()}%`)
       .order("anio_fiscal", { ascending: false })
       .limit(15),
@@ -174,7 +190,7 @@ export async function buscarBalancesParaManual(query: string): Promise<BalancePa
     anio_fiscal: b.anio_fiscal,
     fecha_cierre: b.fecha_cierre,
     cliente: b.clientes?.nombre ?? "—",
-    vtos: contexto.resolver(b),
+    vtos: contexto.resolver({ ...b, cuit: b.clientes?.cuit }),
   }));
 }
 

@@ -3,6 +3,8 @@ import { getObjetivoContable, getExcepcionesCliente } from "@/lib/objetivos";
 import {
   calcularVencimientos,
   resolverReglas,
+  type CalendarioAnual,
+  type CalendarioGanancias,
   type ManualesBalance,
   type Prorroga,
   type TipoVto,
@@ -31,18 +33,48 @@ async function cargarManuales(): Promise<Map<string, ManualesBalance>> {
   return mapa;
 }
 
+async function cargarCalendarioGanancias(): Promise<CalendarioGanancias> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("calendario_arca_ganancias")
+    .select("cierre_anio, cierre_mes, grupo_cuit, fecha_vencimiento");
+  const mapa: CalendarioGanancias = new Map();
+  if (error) return mapa;
+  for (const fila of data ?? []) {
+    mapa.set(`${fila.cierre_anio}-${String(fila.cierre_mes).padStart(2, "0")}-${fila.grupo_cuit}`, fila.fecha_vencimiento);
+  }
+  return mapa;
+}
+
+async function cargarCalendarioAnual(): Promise<CalendarioAnual> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("calendario_arca_anual")
+    .select("tipo, anio_fiscal, grupo_cuit, fecha_vencimiento");
+  const mapa: CalendarioAnual = new Map();
+  if (error) return mapa;
+  for (const fila of data ?? []) {
+    mapa.set(`${fila.tipo}-${fila.anio_fiscal}-${fila.grupo_cuit}`, fila.fecha_vencimiento);
+  }
+  return mapa;
+}
+
 export async function getContextoVencimientos() {
-  const [general, excepciones, prorrogas, manuales] = await Promise.all([
+  const [general, excepciones, prorrogas, manuales, calGanancias, calAnual] = await Promise.all([
     getObjetivoContable(),
     getExcepcionesCliente("contable"),
     cargarProrrogas(),
     cargarManuales(),
+    cargarCalendarioGanancias(),
+    cargarCalendarioAnual(),
   ]);
 
   function resolver(b: {
     id: string;
     cliente_id: string;
     fecha_cierre: string;
+    anio_fiscal?: number;
+    cuit?: string | null;
     vto_ganancias?: string | null;
   }): VtosBalance {
     const reglas = resolverReglas(general, excepciones.get(b.cliente_id));
@@ -52,7 +84,11 @@ export async function getContextoVencimientos() {
     if (b.vto_ganancias && !propios?.ganancias) {
       propios = { ...propios, ganancias: { fecha: b.vto_ganancias, motivo: "Cargado antes del cambio" } };
     }
-    return calcularVencimientos(b, reglas, prorrogas, propios);
+    return calcularVencimientos(b, reglas, prorrogas, propios, {
+      fuentes: general.fuentes_vto ?? {},
+      ganancias: calGanancias,
+      anual: calAnual,
+    });
   }
 
   return { general, excepciones, prorrogas, manuales, reglasGenerales: resolverReglas(general), resolver };

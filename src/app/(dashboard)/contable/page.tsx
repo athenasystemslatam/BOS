@@ -76,7 +76,7 @@ export default async function ContablePage({
       const cambio = ultimoCambio.get(b.cliente_id);
       cierre_distinto = `Distinto del cierre fijo del cliente (${fijo})` + (cambio ? `. Cambio registrado: ${cambio.motivo}` : "");
     }
-    return { ...b, vtos: vencimientos.resolver(b), cierre_distinto };
+    return { ...b, vtos: vencimientos.resolver({ ...b, cuit: b.clientes?.cuit }), cierre_distinto };
   });
 
   const equipoIdsContable = new Set(

@@ -26,7 +26,7 @@ export default async function ContableVencimientosPage({
       .from("balances")
       .select(
         "id, cliente_id, fecha_cierre, estado, envio1, info_recibida, estado_eecc, vto_ganancias, " +
-        "clientes(nombre), " +
+        "clientes(nombre, cuit), " +
         "responsable:liquidadoras!balances_responsable_id_fkey(nombre), " +
         "responsable2:liquidadoras!balances_responsable2_id_fkey(nombre)"
       )
@@ -40,7 +40,7 @@ export default async function ContableVencimientosPage({
   const hoy = new Date();
 
   const filas = balances.map((b) => {
-    const vtos = vencimientos.resolver(b);
+    const vtos = vencimientos.resolver({ ...b, anio_fiscal: anio, cuit: b.clientes?.cuit });
     const vtoBalance = aFecha(vtos.balance.fecha);
     const diasVto = Math.ceil((vtoBalance.getTime() - hoy.getTime()) / 86400000);
     // Mismo cálculo por etapas que Seguimiento: la columna balances.avance
@@ -66,7 +66,7 @@ export default async function ContableVencimientosPage({
           <h1 className="text-[20px] font-semibold text-gray-900">Vencimientos {anio}</h1>
           <p className="text-[13px] text-gray-400 mt-1">
             {TIPOS_VTO.map((t) => `VTO ${LABEL_VTO[t]} ${describirRegla(vencimientos.reglasGenerales[t])}`).join(" · ")}
-            {" "}(regla general — <b className="text-blue-500">P</b> prórroga, <b className="text-fuchsia-500">M</b> fecha manual; el motivo se ve al pasar el mouse)
+            {" "}(regla general — <b className="text-blue-500">P</b> prórroga, <b className="text-fuchsia-500">M</b> fecha manual, <b className="text-teal-500">A</b> calendario ARCA; el motivo se ve al pasar el mouse)
           </p>
         </div>
         <div className="flex gap-0.5 bg-gray-100 p-0.5 rounded-lg">
