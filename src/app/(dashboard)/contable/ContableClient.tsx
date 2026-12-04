@@ -436,6 +436,17 @@ export function ContableClient({
                   {a}
                 </button>
               ))}
+              {/* Ítem 85: el año siguiente al último listado todavía no
+                  tiene ningún balance, así que no sale solo en la lista —
+                  este botón lo abre igual, sin tocar código ni pedirle a
+                  nadie que lo agregue a mano. */}
+              <button
+                onClick={() => router.push(`/contable?anio=${Math.max(...anios) + 1}`)}
+                title={`Ir a ${Math.max(...anios) + 1}`}
+                className="px-2.5 py-1.5 text-[13px] font-medium rounded-md text-gray-400 hover:text-gray-700 hover:bg-white/60 transition-all"
+              >
+                +
+              </button>
             </div>
 
             {puedeEditar && (
