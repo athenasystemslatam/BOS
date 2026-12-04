@@ -30,6 +30,10 @@ Cada sesión (Giuliana / Matías, cualquier cuenta de Claude) deja acá qué hiz
 - **Commits:** `8d41f53` (feature), `11ff25c` (truncado Cliente), `725106f` (Balance PUB), `ff3f9ed` (CUIT), `7fd791c` (botón "+").
 - **F.855 (resuelto 04-dic, parte 3):** Matías habló con Hector y concluyeron que F.855 **no es un vencimiento propio** — su fecha real es la misma que el Balance PUB. Se sacó de `TIPOS_VTO`/`REGLAS_DEFAULT` (ya no es un vencimiento calculado aparte, F.899 ahora sale directo de Balance + 25 en vez de F.855 + 0). **El casillero "F.855 presentado"** (estado real de presentación en Seguimiento, con su propia fecha) se dejó intacto a pedido explícito — solo que ahora se mide "en término" contra el vencimiento de Balance PUB en vez de uno propio (dashboard, Productividad por contador, y el selector de Seguimiento). Se sacó la columna "VTO F.855" de Vencimientos y del Dashboard de Contable porque hoy sería idéntica a "VTO Balance PUB".
 
+## SQL corrido sin anotar
+
+- `supabase/add_responsable_confirmado_balances.sql` (03-dic) — corrido por Matías, confirmado el 04-dic (lo usa "Generar balances", que hereda el responsable del año anterior pendiente de confirmar, `96331ab`).
+
 ## Sesión del 04-dic, parte 2 (Matías) — pantalla para cargar el Calendario ARCA sin SQL (ítem 91 bis, continuación)
 
 - **Por qué:** cargar 2027 se hizo entre los dos (Hector mandó la planilla, yo armé el SQL, Matías lo corrió en Supabase). Matías preguntó cómo se haría eso "si no hubiera IA" — antes no había forma sin editar la tabla a mano en Supabase. Mismo problema que ya se resolvió para Monotributo (`monotributo/calendario`, pegar texto tal como lo copia ARCA).
