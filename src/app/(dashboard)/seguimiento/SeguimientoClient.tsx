@@ -50,7 +50,7 @@ import {
   CampoManual,
   SyncDriveResult,
 } from "./actions";
-import { getVencimientosGrupos, getVencimientoF931, MESES_NOMBRES } from "@/lib/vencimientos";
+import { getVencimientosGrupos, getVencimientoF931, MESES_NOMBRES, GRUPOS_CUIT } from "@/lib/vencimientos";
 import { FalSeccion } from "@/components/FalSeccion";
 import type { FilaFal } from "@/lib/fal";
 import { FalCartel } from "./FalCartel";
@@ -117,6 +117,11 @@ const DEFAULTS: TareaState = {
 };
 
 type CheckState = "empty" | "warning" | "drive" | "confirmed";
+
+function enGrupoCuit(terminacion: number | null | undefined, grupo: number): boolean {
+  const g = GRUPOS_CUIT[grupo];
+  return terminacion != null && terminacion >= g.min && terminacion <= g.max;
+}
 
 function getCheckState(manual: boolean, drive: boolean): CheckState {
   if (manual && drive) return "confirmed";
@@ -643,6 +648,9 @@ export function SeguimientoClient({
   // Búsqueda por nombre
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Grupo de terminación de CUIT (índice en GRUPOS_CUIT); null = todos
+  const [filtroCuit, setFiltroCuit] = useState<number | null>(null);
+
   // Modal de claves
   const [clienteClaves, setClienteClaves] = useState<ClienteConLiq | null>(null);
 
@@ -780,10 +788,11 @@ export function SeguimientoClient({
       .filter((c) => {
         if (filtroLiq !== "todas" && c.liquidadora?.id !== filtroLiq) return false;
         if (q && !c.nombre.toLowerCase().includes(q)) return false;
+        if (filtroCuit !== null && !enGrupoCuit(c.terminacion_cuit, filtroCuit)) return false;
         return true;
       })
       .sort((a, b) => (rankMap.get(a.id) ?? 0) - (rankMap.get(b.id) ?? 0));
-  }, [clientes, filtroLiq, searchQuery, rankMap]);
+  }, [clientes, filtroLiq, searchQuery, filtroCuit, rankMap]);
 
   // Mueve dragId justo antes de targetId en el orden completo y lo persiste.
   function aplicarDrop(targetId: string) {
@@ -1344,6 +1353,28 @@ export function SeguimientoClient({
               <X size={12} />
             </button>
           )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] text-gray-400 font-medium uppercase tracking-wide mr-0.5">CUIT:</span>
+          {[null, ...GRUPOS_CUIT.map((_, i) => i)].map((i) => {
+            const base = clientes.filter((c) => filtroLiq === "todas" || c.liquidadora?.id === filtroLiq);
+            const count = i === null ? base.length : base.filter((c) => enGrupoCuit(c.terminacion_cuit, i)).length;
+            return (
+              <button
+                key={i ?? "todos"}
+                onClick={() => setFiltroCuit(i)}
+                className={clsx(
+                  "px-2.5 py-1 rounded-full text-[12px] font-medium border transition-all",
+                  filtroCuit === i
+                    ? "bg-bordo text-white border-bordo"
+                    : "bg-white text-gray-500 border-gray-200 hover:border-gray-300 hover:text-gray-700"
+                )}
+              >
+                {i === null ? "Todos" : `${GRUPOS_CUIT[i].min}–${GRUPOS_CUIT[i].max}`} ({count})
+              </button>
+            );
+          })}
         </div>
 
         {/* Legend */}
