@@ -38,6 +38,13 @@ const GRUPO = {
 // Semáforo de vencimiento para los formularios con fecha (855/899/657):
 // verde +30 días, amarillo 14-30, rojo -14 o ya vencido. Mismos tonos que
 // semaforo.ts (ROJO/AMARILLO/VERDE_CLARO) para no sumar una paleta nueva.
+// Último dígito del CUIT, para "ordenar por terminación de CUIT" — mismo
+// criterio que el orden de vencimiento del F.931. Sin CUIT, al final.
+function terminacionCuit(cuit?: string | null): number {
+  const d = cuit?.replace(/\D/g, "");
+  return d ? Number(d.slice(-1)) : 99;
+}
+
 function diasRestantes(vtoStr: string): number {
   const vto = new Date(vtoStr + "T00:00:00");
   const hoy = new Date();
@@ -152,6 +159,9 @@ export function ContableClient({
   const [filterMesCierre, setFilterMesCierre] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filtroRapido, setFiltroRapido] = useState<FiltroRapido>("todos");
+  // A pedido de Matías: orden por fecha de cierre (default) o por
+  // terminación de CUIT (último dígito, mismo criterio que F.931).
+  const [orden, setOrden] = useState<"cierre" | "cuit">("cierre");
   const [mostrarEquipo, setMostrarEquipo] = useState(false);
   const [editandoClienteId, setEditandoClienteId] = useState<string | null>(null);
   const [noCorrespondeDe, setNoCorrespondeDe] = useState<Balance | null>(null);
@@ -367,12 +377,16 @@ export function ContableClient({
     [porRespMesYBusqueda, miId]
   );
 
-  // Filas finales: responsable + mes de cierre + búsqueda + filtro rápido, ordenadas por fecha de cierre.
+  // Filas finales: responsable + mes de cierre + búsqueda + filtro rápido,
+  // ordenadas por fecha de cierre o por terminación de CUIT (a elección).
   const filas = useMemo(() => {
     const list = porRespMesYBusqueda.filter((b) => cumpleFiltro(b, filtroRapido));
+    if (orden === "cuit") {
+      return [...list].sort((a, b) => terminacionCuit(a.clientes?.cuit) - terminacionCuit(b.clientes?.cuit));
+    }
     return [...list].sort((a, b) => a.fecha_cierre.localeCompare(b.fecha_cierre));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [porRespMesYBusqueda, filtroRapido, miId]);
+  }, [porRespMesYBusqueda, filtroRapido, miId, orden]);
 
   // Ítems 93/115: 855, F899, F713 y F657 aceptan "N/A" en la base pero la
   // casilla binaria no lo puede representar sin perderlo al tocarla — mismo
@@ -554,6 +568,28 @@ export function ContableClient({
           </select>
           <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
         </div>
+
+        {/* Orden: por fecha de cierre (default) o por terminación de CUIT. */}
+        <div className="flex gap-0.5 bg-gray-100 p-0.5 rounded-lg">
+          <button
+            onClick={() => setOrden("cierre")}
+            className={clsx(
+              "px-2.5 py-1 text-[11px] font-medium rounded-md transition-all",
+              orden === "cierre" ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+            )}
+          >
+            Cierre
+          </button>
+          <button
+            onClick={() => setOrden("cuit")}
+            className={clsx(
+              "px-2.5 py-1 text-[11px] font-medium rounded-md transition-all",
+              orden === "cuit" ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+            )}
+          >
+            CUIT
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -572,6 +608,7 @@ export function ContableClient({
               scroll horizontal. */}
           <colgroup>
             <col className="w-56" />
+            <col className="w-28" />
             <col className="w-24" />
             <col className="w-28" />
             <col className="w-28" />
@@ -607,6 +644,7 @@ export function ContableClient({
                 orientarse rápido en una tabla ancha. */}
             <tr className="sticky top-0 z-40 h-8 shadow-[0_1px_0_0_#e5e7eb]">
               <th className="sticky left-0 z-50 bg-gray-50 px-6 py-1.5" />
+              <th className="bg-gray-50 px-3 py-1.5" />
               <th colSpan={3} className={clsx(GRUPO.fechas, "text-[10px] font-semibold text-gray-500 uppercase tracking-wide px-3 py-1.5 text-center")}>
                 Fechas
               </th>
@@ -635,6 +673,7 @@ export function ContableClient({
             <tr className="sticky top-8 z-40 h-9 shadow-[0_1px_0_0_#e5e7eb]">
               {/* Cliente — columna fijada, scrollea horizontal con el resto */}
               <th className="sticky left-0 z-50 bg-gray-50 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide px-6 py-3 w-56">Cliente</th>
+              <th className="bg-gray-50 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide px-3 py-3 w-28">CUIT</th>
               {/* Fechas */}
               <th className="bg-gray-50 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide px-3 py-3 w-24">Cierre</th>
               <th className="bg-gray-50 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide px-3 py-3 w-24 whitespace-normal leading-tight">Vto balance PUB</th>
@@ -664,7 +703,7 @@ export function ContableClient({
           <tbody className="divide-y divide-gray-100">
             {filas.length === 0 && (
               <tr>
-                <td colSpan={19} className="text-center text-gray-400 text-sm py-16">
+                <td colSpan={20} className="text-center text-gray-400 text-sm py-16">
                   {filterResp || filterMesCierre || searchQuery || filtroRapido !== "todos"
                     ? "Sin resultados para el filtro aplicado"
                     : `No hay balances cargados para ${anio}`}
@@ -695,6 +734,11 @@ export function ContableClient({
                         ocultarDrive
                       />
                     </div>
+                  </td>
+
+                  {/* CUIT — columna propia, a pedido de Matías. */}
+                  <td className="px-3 py-2.5 text-[12px] text-gray-500 tabular-nums">
+                    {b.clientes?.cuit ? b.clientes.cuit.replace(/(\d{2})(\d{8})(\d)/, "$1-$2-$3") : "—"}
                   </td>
 
                   {/* Cierre */}

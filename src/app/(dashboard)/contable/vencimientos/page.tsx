@@ -12,12 +12,20 @@ function fmt(d: Date) {
   return d.toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" });
 }
 
+// Último dígito del CUIT, para "ordenar por terminación de CUIT" — mismo
+// criterio que el orden de vencimiento del F.931. Sin CUIT, al final.
+function terminacionCuit(cuit?: string | null): number {
+  const d = cuit?.replace(/\D/g, "");
+  return d ? Number(d.slice(-1)) : 99;
+}
+
 export default async function ContableVencimientosPage({
   searchParams,
 }: {
-  searchParams: { anio?: string };
+  searchParams: { anio?: string; orden?: string };
 }) {
   const anio = Number(searchParams.anio) || new Date().getFullYear();
+  const orden = searchParams.orden === "cuit" ? "cuit" : "vencimiento";
   const admin = createAdminClient();
   const anios = await getAniosContables();
 
@@ -51,11 +59,18 @@ export default async function ContableVencimientosPage({
 
   // Orden por vencimiento más próximo primero (no por fecha de cierre):
   // dos clientes con el mismo cierre pueden vencer en fechas distintas por
-  // prórrogas, excepciones o fechas manuales.
-  const pendientes = filas
-    .filter((b) => b.estado !== "finalizado")
-    .sort((a, c) => a.vtoBalance.getTime() - c.vtoBalance.getTime());
-  const finalizados = filas.filter((b) => b.estado === "finalizado");
+  // prórrogas, excepciones o fechas manuales. Si se elige "CUIT" arriba, se
+  // reordena por terminación (sort estable: adentro de cada terminación
+  // queda el orden anterior).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function porCuitSiCorresponde(lista: any[]): any[] {
+    if (orden !== "cuit") return lista;
+    return [...lista].sort((a, c) => terminacionCuit(a.clientes?.cuit) - terminacionCuit(c.clientes?.cuit));
+  }
+  const pendientes = porCuitSiCorresponde(
+    filas.filter((b) => b.estado !== "finalizado").sort((a, c) => a.vtoBalance.getTime() - c.vtoBalance.getTime())
+  );
+  const finalizados = porCuitSiCorresponde(filas.filter((b) => b.estado === "finalizado"));
 
   return (
     <div className="flex-1 min-w-0 overflow-y-auto p-6 bg-gray-50">
@@ -69,29 +84,53 @@ export default async function ContableVencimientosPage({
             {" "}(regla general — <b className="text-blue-500">P</b> prórroga, <b className="text-fuchsia-500">M</b> fecha manual, <b className="text-teal-500">A</b> calendario ARCA; el motivo se ve al pasar el mouse)
           </p>
         </div>
-        <div className="flex gap-0.5 bg-gray-100 p-0.5 rounded-lg">
-          {anios.map((a) => (
+        <div className="flex items-center gap-3">
+          <div className="flex gap-0.5 bg-gray-100 p-0.5 rounded-lg">
+            {anios.map((a) => (
+              <a
+                key={a}
+                href={`/contable/vencimientos?anio=${a}${orden === "cuit" ? "&orden=cuit" : ""}`}
+                className={clsx(
+                  "px-3 py-1.5 text-[13px] font-medium rounded-md transition-all",
+                  a === anio ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                )}
+              >
+                {a}
+              </a>
+            ))}
+            {/* Ítem 85: el año siguiente al último listado todavía no tiene
+                ningún balance, así que no sale solo en la lista — este botón
+                lo abre igual (van a generarse en Seguimiento). */}
             <a
-              key={a}
-              href={`/contable/vencimientos?anio=${a}`}
+              href={`/contable/vencimientos?anio=${Math.max(...anios) + 1}${orden === "cuit" ? "&orden=cuit" : ""}`}
+              title={`Ir a ${Math.max(...anios) + 1}`}
+              className="px-2.5 py-1.5 text-[13px] font-medium rounded-md text-gray-400 hover:text-gray-700 transition-all"
+            >
+              +
+            </a>
+          </div>
+          {/* Orden: por vencimiento más próximo (default) o por terminación
+              de CUIT (mismo criterio que F.931) — a pedido de Matías. */}
+          <div className="flex gap-0.5 bg-gray-100 p-0.5 rounded-lg">
+            <a
+              href={`/contable/vencimientos?anio=${anio}`}
               className={clsx(
                 "px-3 py-1.5 text-[13px] font-medium rounded-md transition-all",
-                a === anio ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                orden !== "cuit" ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
               )}
             >
-              {a}
+              Vencimiento
             </a>
-          ))}
-          {/* Ítem 85: el año siguiente al último listado todavía no tiene
-              ningún balance, así que no sale solo en la lista — este botón
-              lo abre igual (van a generarse en Seguimiento). */}
-          <a
-            href={`/contable/vencimientos?anio=${Math.max(...anios) + 1}`}
-            title={`Ir a ${Math.max(...anios) + 1}`}
-            className="px-2.5 py-1.5 text-[13px] font-medium rounded-md text-gray-400 hover:text-gray-700 transition-all"
-          >
-            +
-          </a>
+            <a
+              href={`/contable/vencimientos?anio=${anio}&orden=cuit`}
+              className={clsx(
+                "px-3 py-1.5 text-[13px] font-medium rounded-md transition-all",
+                orden === "cuit" ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+              )}
+            >
+              CUIT
+            </a>
+          </div>
         </div>
       </div>
 
@@ -118,6 +157,7 @@ export default async function ContableVencimientosPage({
               <thead>
                 <tr className="sticky top-0 z-20 text-[11px] font-semibold text-gray-400 uppercase tracking-wider shadow-[0_1px_0_0_#e5e7eb]">
                   <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left max-w-[180px]">Cliente</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">CUIT</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Responsable</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance PUB</th>
@@ -141,11 +181,9 @@ export default async function ContableVencimientosPage({
                         className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 max-w-[180px] cursor-default"
                       >
                         <div className="font-medium text-gray-800 truncate">{b.clientes?.nombre ?? "—"}</div>
-                        {b.clientes?.cuit && (
-                          <div className="text-[10px] text-gray-400 font-normal">
-                            {b.clientes.cuit.replace(/(\d{2})(\d{8})(\d)/, "$1-$2-$3")}
-                          </div>
-                        )}
+                      </td>
+                      <td className="px-4 py-3 text-gray-500 tabular-nums">
+                        {b.clientes?.cuit ? b.clientes.cuit.replace(/(\d{2})(\d{8})(\d)/, "$1-$2-$3") : "—"}
                       </td>
                       <td className="px-4 py-3 text-gray-600">
                         {b.responsable?.nombre ?? "—"}
@@ -205,6 +243,7 @@ export default async function ContableVencimientosPage({
               <thead>
                 <tr className="sticky top-0 z-20 text-[11px] font-semibold text-gray-400 uppercase tracking-wider shadow-[0_1px_0_0_#e5e7eb]">
                   <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left max-w-[180px]">Cliente</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">CUIT</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Responsable</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance PUB</th>
@@ -221,11 +260,9 @@ export default async function ContableVencimientosPage({
                       className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-6 py-3 max-w-[180px] cursor-default"
                     >
                       <div className="font-medium text-gray-500 truncate">{b.clientes?.nombre ?? "—"}</div>
-                      {b.clientes?.cuit && (
-                        <div className="text-[10px] text-gray-400 font-normal">
-                          {b.clientes.cuit.replace(/(\d{2})(\d{8})(\d)/, "$1-$2-$3")}
-                        </div>
-                      )}
+                    </td>
+                    <td className="px-4 py-3 text-gray-400 tabular-nums">
+                      {b.clientes?.cuit ? b.clientes.cuit.replace(/(\d{2})(\d{8})(\d)/, "$1-$2-$3") : "—"}
                     </td>
                     <td className="px-4 py-3 text-gray-500">{b.responsable?.nombre ?? "—"}</td>
                     <td className="px-4 py-3 text-gray-400">
