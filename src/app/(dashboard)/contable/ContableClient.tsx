@@ -877,10 +877,11 @@ export function ContableClient({
                   {/* 855 · F899 · F657 — selector de 3 opciones + fecha de
                       vencimiento al lado, con semáforo (ítems 93/115). El 713
                       no tiene vencimiento propio, va solo con el selector.
-                      F.855 tampoco tiene uno propio (04-dic): usa el del
-                      Balance PUB. */}
-                  <FormVtoSelectCell estado={b.f855_estado} field="f855_estado" balanceId={b.id}
-                    vto={b.vtos.balance} options={FORM_OPTIONS_PRESENTADO} puedeEditar={puedeEditar} onUpdate={update} />
+                      F.855 tampoco (04-dic: es el mismo que Balance PUB, ya
+                      visible en la fila) — va igual que el 713, sin fecha
+                      repetida al lado. */}
+                  <FormCell estado={b.f855_estado} field="f855_estado" balanceId={b.id}
+                    options={FORM_OPTIONS_PRESENTADO} puedeEditar={puedeEditar} onUpdate={update} />
                   <FormVtoSelectCell estado={b.f899_estado} field="f899_estado" balanceId={b.id}
                     vto={b.vtos.f899} options={FORM_OPTIONS_PRESENTADO} puedeEditar={puedeEditar} onUpdate={update} />
                   <FormCell estado={b.f713_estado} field="f713_estado" balanceId={b.id}
