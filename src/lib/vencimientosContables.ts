@@ -12,7 +12,7 @@ export type BaseVto = "cierre" | TipoVto;
 
 export const LABEL_VTO: Record<BaseVto, string> = {
   cierre: "Cierre",
-  balance: "Balance",
+  balance: "Balance PUB",
   ganancias: "Ganancias",
   f855: "F.855",
   f899: "F899",

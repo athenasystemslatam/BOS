@@ -425,7 +425,7 @@ function TablaVencimientos({ titulo, filas }: { titulo: string; filas: FilaVenci
             <tr className="border-b border-gray-50 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
               <th className="px-6 py-3 text-left">Cliente</th>
               <th className="px-4 py-3 text-left">Cierre</th>
-              <th className="px-4 py-3 text-left">VTO Balance</th>
+              <th className="px-4 py-3 text-left">VTO Balance PUB</th>
               <th className="px-4 py-3 text-left">VTO F.855</th>
               <th className="px-4 py-3 text-left">Estado</th>
             </tr>

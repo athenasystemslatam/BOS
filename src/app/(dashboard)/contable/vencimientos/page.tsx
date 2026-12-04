@@ -110,7 +110,7 @@ export default async function ContableVencimientosPage({
                   <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left max-w-[180px]">Cliente</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Responsable</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
-                  <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance PUB</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Ganancias</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO F.855</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO F.899</th>
@@ -193,7 +193,7 @@ export default async function ContableVencimientosPage({
                   <th className="sticky left-0 z-30 bg-gray-50 px-6 py-3 text-left max-w-[180px]">Cliente</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Responsable</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
-                  <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance</th>
+                  <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance PUB</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Ganancias</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO F.855</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO F.899</th>
