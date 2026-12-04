@@ -209,6 +209,9 @@ Desde el sistema: admin → **Empresas** → **Nueva empresa**. Completá el for
 **¿Cómo bloqueo a alguien que se desvinculó y entraba en modo consulta?**  
 Admin → **Liquidadoras** → sección "Accesos bloqueados" → cargar el email → **Bloquear**. Es distinto de dar de baja a una liquidadora (eso se hace marcándola "Inactiva" en su propia fila).
 
+**¿Cómo activo el Calendario ARCA de Contable (fechas reales en vez de la regla de días)?**  
+Admin → **Productividad** → **Configuración** → tarjeta "Contable — Calendario ARCA". Por cada vencimiento (Ganancias, Balance PUB, F.899, F.657) hay un desplegable: "Regla" (lo de siempre, cierre + N días) o "Calendario ARCA" (fecha real cargada). Se guarda solo, al cambiarlo. Tiene retorno total: podés alternar las veces que quieras, no borra ni pisa ningún dato. F.855 no tiene esta opción todavía (no se sabe qué es ni cuándo vence).
+
 ---
 
 ## Contacto
