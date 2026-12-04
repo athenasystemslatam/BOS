@@ -219,7 +219,7 @@ export function ReglasVencimientosClient({
       {/* Calendario ARCA */}
       <Tarjeta
         titulo="Contable — Calendario ARCA (fechas oficiales, dic-2026)"
-        ayuda="Para cada vencimiento, elegí si se calcula con la regla de arriba o con las fechas reales de ARCA (copiadas a mano de la agenda oficial). Arranca en «Regla» para no mover nada solo — F.855 todavía no tiene calendario cargado."
+        ayuda="Para cada vencimiento, elegí si se calcula con la regla de arriba o con las fechas reales de ARCA (copiadas a mano de la agenda oficial). Arranca en «Regla» para no mover nada solo."
       >
         <div className="space-y-2">
           {TIPOS_VTO.map((tipo) => {

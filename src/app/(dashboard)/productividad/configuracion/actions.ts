@@ -60,13 +60,14 @@ export async function guardarReglasVto(reglas: ReglasVto) {
   return guardarObjetivoArea("contable", {
     reglas_vto: reglas,
     balance_dias_vto: reglas.balance.dias,
-    f855_dias_vto_extra: reglas.f855.dias,
+    // Nombre histórico del campo ("F.855"): hoy ajusta solo F.657, ver
+    // resolverReglas en vencimientosContables.ts.
+    f855_dias_vto_extra: reglas.f657.dias,
   });
 }
 
 // Calendario ARCA (dic-2026): por vencimiento, "regla" (lo de siempre) o
-// "calendario_arca" (fechas oficiales cargadas en Supabase). F.855 no entra
-// todavía — no se sabe qué es ni cuándo vence.
+// "calendario_arca" (fechas oficiales cargadas en Supabase).
 export async function guardarFuentesVto(fuentes: Partial<Record<TipoVto, FuenteVto>>) {
   for (const tipo of Object.keys(fuentes) as TipoVto[]) {
     const valor = fuentes[tipo];

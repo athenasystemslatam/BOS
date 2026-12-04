@@ -66,7 +66,9 @@ export default async function ContableDashboardPage({
     return {
       ...b,
       vtoBalance: aFecha(vtos.balance.fecha),
-      vto855: aFecha(vtos.f855.fecha),
+      // F.855 no es un vencimiento propio (04-dic): su fecha real es la
+      // misma que el Balance PUB. El casillero de presentación sigue igual.
+      vto855: aFecha(vtos.balance.fecha),
     };
   });
   // Todo lo que sigue se calcula sobre esto — ya sea la ventana completa
@@ -173,7 +175,6 @@ export default async function ContableDashboardPage({
       estado: b.estado,
       fechaCierre: b.fecha_cierre,
       vtoBalance: b.vtoBalance,
-      vto855: b.vto855,
     }))
     .sort((a, b) => a.vtoBalance.getTime() - b.vtoBalance.getTime());
   // Ítem 126: dos listas separadas en vez de una sola mezclada — "Vencidos"
@@ -407,7 +408,6 @@ type FilaVencimiento = {
   estado: string;
   fechaCierre: string;
   vtoBalance: Date;
-  vto855: Date;
 };
 
 function TablaVencimientos({ titulo, filas }: { titulo: string; filas: FilaVencimiento[] }) {
@@ -426,7 +426,6 @@ function TablaVencimientos({ titulo, filas }: { titulo: string; filas: FilaVenci
               <th className="px-6 py-3 text-left">Cliente</th>
               <th className="px-4 py-3 text-left">Cierre</th>
               <th className="px-4 py-3 text-left">VTO Balance PUB</th>
-              <th className="px-4 py-3 text-left">VTO F.855</th>
               <th className="px-4 py-3 text-left">Estado</th>
             </tr>
           </thead>
@@ -452,7 +451,6 @@ function TablaVencimientos({ titulo, filas }: { titulo: string; filas: FilaVenci
                       </span>
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-gray-500">{fmt(b.vto855)}</td>
                   <td className="px-4 py-3">
                     <EstadoBadge estado={b.estado} />
                   </td>

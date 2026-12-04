@@ -28,7 +28,7 @@ Cada sesión (Giuliana / Matías, cualquier cuenta de Claude) deja acá qué hiz
 - **SQL corrido** (`supabase/add_calendario_arca_contable.sql` + `supabase/datos_calendario_arca_ganancias_2027.sql`, ambos solo aditivos, con RLS habilitado sin políticas igual que el resto de las tablas de Contable): tablas `calendario_arca_ganancias` y `calendario_arca_anual`.
 - **Otros cambios de la misma ronda:** columna "Cliente" de Vencimientos truncada con tooltip (no se estira con el nombre más largo); CUIT mostrado debajo del nombre del cliente; botón "+" al final de las pestañas de año (Seguimiento y Vencimientos) para ir al año siguiente sin esperar a que exista un balance y sin tener que pedírselo a la IA.
 - **Commits:** `8d41f53` (feature), `11ff25c` (truncado Cliente), `725106f` (Balance PUB), `ff3f9ed` (CUIT), `7fd791c` (botón "+").
-- **Pendiente:** F.855 (ver arriba, espera decisión de Giuliana).
+- **F.855 (resuelto 04-dic, parte 3):** Matías habló con Hector y concluyeron que F.855 **no es un vencimiento propio** — su fecha real es la misma que el Balance PUB. Se sacó de `TIPOS_VTO`/`REGLAS_DEFAULT` (ya no es un vencimiento calculado aparte, F.899 ahora sale directo de Balance + 25 en vez de F.855 + 0). **El casillero "F.855 presentado"** (estado real de presentación en Seguimiento, con su propia fecha) se dejó intacto a pedido explícito — solo que ahora se mide "en término" contra el vencimiento de Balance PUB en vez de uno propio (dashboard, Productividad por contador, y el selector de Seguimiento). Se sacó la columna "VTO F.855" de Vencimientos y del Dashboard de Contable porque hoy sería idéntica a "VTO Balance PUB".
 
 ## Sesión del 04-dic, parte 2 (Matías) — pantalla para cargar el Calendario ARCA sin SQL (ítem 91 bis, continuación)
 

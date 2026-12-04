@@ -15,8 +15,8 @@ function promedio(valores: number[]): number | null {
 }
 
 // Ítem 50: formularios derivados del balance — se miden juntos (sin contar
-// los que no aplican), salvo el F.855 que además se mide en término contra
-// su propio vencimiento (cierre + 25 días sobre el VTO del balance).
+// los que no aplican), salvo el F.855 que además se mide en término aparte,
+// contra el vencimiento del Balance PUB (04-dic: no tiene uno propio).
 const CAMPOS_FORM = [
   { campo: "f855_estado", presentadoVal: "presentado" },
   { campo: "f899_estado", presentadoVal: "presentado" },
@@ -149,9 +149,10 @@ export default async function ProductividadContablePage() {
       }
 
       // F.855 en término, aparte (mismo criterio que la tarjeta de objetivo
-      // del dashboard pero acotado a este contador/año).
-      const vtoF855 = (b: { id: string; fecha_cierre: string; cliente_id: string }) =>
-        aFecha(vencimientos.resolver(b).f855.fecha);
+      // del dashboard pero acotado a este contador/año). F.855 no tiene
+      // vencimiento propio (04-dic): se mide contra el del Balance PUB.
+      const vtoF855 = (b: { id: string; fecha_cierre: string; cliente_id: string; clientes?: { cuit: string | null } | null }) =>
+        aFecha(vencimientos.resolver({ ...b, cuit: b.clientes?.cuit }).balance.fecha);
       const f855Vencidos = items.filter((b) => {
         if (b.f855_estado === "no_corresponde" || b.f855_estado === "presenta_cliente") return false;
         if (b.f855_estado === "presentado" && !b.f855_fecha_real) return false;

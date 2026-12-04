@@ -333,7 +333,7 @@ export function CalendarioArcaContableClient({
         <p className="text-[13px] text-gray-400 mt-1 max-w-3xl">
           Fechas oficiales de ARCA, alternativa a la regla general de días (ítem 91). No se usan solas: hay que
           prender &quot;Calendario ARCA&quot; para cada vencimiento en Productividad → Configuración. Mientras tanto, cargar
-          o cambiar algo acá no afecta nada. F.855 no tiene calendario porque todavía no se sabe qué es.
+          o cambiar algo acá no afecta nada.
         </p>
       </div>
       <div className="space-y-6 max-w-3xl">

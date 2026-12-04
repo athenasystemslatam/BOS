@@ -6,7 +6,7 @@
 // Sin imports de servidor: también lo usa ContableClient (componente de
 // cliente). La carga desde la base está en vencimientosContablesServer.ts.
 
-export const TIPOS_VTO = ["balance", "ganancias", "f855", "f899", "f657"] as const;
+export const TIPOS_VTO = ["balance", "ganancias", "f899", "f657"] as const;
 export type TipoVto = (typeof TIPOS_VTO)[number];
 export type BaseVto = "cierre" | TipoVto;
 
@@ -14,7 +14,6 @@ export const LABEL_VTO: Record<BaseVto, string> = {
   cierre: "Cierre",
   balance: "Balance PUB",
   ganancias: "Ganancias",
-  f855: "F.855",
   f899: "F899",
   f657: "F657",
 };
@@ -22,16 +21,20 @@ export const LABEL_VTO: Record<BaseVto, string> = {
 export type ReglaVto = { base: BaseVto; dias: number };
 export type ReglasVto = Record<TipoVto, ReglaVto>;
 
+// F.855 existió como vencimiento aparte hasta el 04-dic, cuando Hector
+// confirmó que en realidad es el mismo vencimiento que el Balance PUB (no
+// uno propio) — se sacó de acá. El casillero "F.855 presentado" (estado real
+// de presentación, columna f855_estado de balances) no se tocó: sigue, pero
+// ahora se mide contra vtos.balance en vez de un vencimiento propio.
 export const REGLAS_DEFAULT: ReglasVto = {
   balance: { base: "cierre", dias: 135 },
   ganancias: { base: "balance", dias: 0 },
-  f855: { base: "balance", dias: 25 },
-  f899: { base: "f855", dias: 0 },
+  f899: { base: "balance", dias: 25 },
   f657: { base: "balance", dias: 25 },
 };
 
 // Un vencimiento solo puede apoyarse en el cierre o en uno anterior en
-// TIPOS_VTO — así nunca se arma un ciclo (F899 depende de F.855 y no al revés).
+// TIPOS_VTO — así nunca se arma un ciclo.
 export function basesPermitidas(tipo: TipoVto): BaseVto[] {
   return ["cierre", ...TIPOS_VTO.slice(0, TIPOS_VTO.indexOf(tipo))];
 }
@@ -42,8 +45,7 @@ export type VtosBalance = Record<TipoVto, Vto>;
 
 // Calendario ARCA (dic-2026): fechas oficiales copiadas a mano de la agenda
 // de ARCA (ver NOTES.md), alternativa a la regla general. Por default todo
-// sigue en "regla" — nadie lo prende solo. F.855 queda afuera: todavía no
-// sabemos qué es ni cuándo vence.
+// sigue en "regla" — nadie lo prende solo.
 export type FuenteVto = "regla" | "calendario_arca";
 export const TIPOS_CON_CALENDARIO_ARCA: TipoVto[] = ["balance", "ganancias", "f899", "f657"];
 export type GrupoCuit = "0-3" | "4-6" | "7-9";
@@ -106,6 +108,8 @@ export type ManualesBalance = Partial<Record<TipoVto, VtoManual>>;
 type ConfigVto = {
   reglas_vto?: Partial<Record<TipoVto, Partial<ReglaVto>>>;
   balance_dias_vto?: number | null;
+  // Nombre histórico (venía de "días extra para F.855"): hoy ajusta F.657
+  // nada más — F.855 ya no es un vencimiento propio, ver más arriba.
   f855_dias_vto_extra?: number | null;
 };
 
@@ -125,14 +129,12 @@ export function resolverReglas(general: ConfigVto, excepcion?: ConfigVto | null)
   } else {
     if (typeof general.balance_dias_vto === "number") reglas.balance = { ...reglas.balance, dias: general.balance_dias_vto };
     if (typeof general.f855_dias_vto_extra === "number") {
-      reglas.f855 = { ...reglas.f855, dias: general.f855_dias_vto_extra };
       reglas.f657 = { ...reglas.f657, dias: general.f855_dias_vto_extra };
     }
   }
   if (excepcion) {
     if (typeof excepcion.balance_dias_vto === "number") reglas.balance = { ...reglas.balance, dias: excepcion.balance_dias_vto };
     if (typeof excepcion.f855_dias_vto_extra === "number") {
-      reglas.f855 = { ...reglas.f855, dias: excepcion.f855_dias_vto_extra };
       reglas.f657 = { ...reglas.f657, dias: excepcion.f855_dias_vto_extra };
     }
   }

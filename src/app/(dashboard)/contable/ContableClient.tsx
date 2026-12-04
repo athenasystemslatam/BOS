@@ -876,9 +876,11 @@ export function ContableClient({
 
                   {/* 855 · F899 · F657 — selector de 3 opciones + fecha de
                       vencimiento al lado, con semáforo (ítems 93/115). El 713
-                      no tiene vencimiento propio, va solo con el selector. */}
+                      no tiene vencimiento propio, va solo con el selector.
+                      F.855 tampoco tiene uno propio (04-dic): usa el del
+                      Balance PUB. */}
                   <FormVtoSelectCell estado={b.f855_estado} field="f855_estado" balanceId={b.id}
-                    vto={b.vtos.f855} options={FORM_OPTIONS_PRESENTADO} puedeEditar={puedeEditar} onUpdate={update} />
+                    vto={b.vtos.balance} options={FORM_OPTIONS_PRESENTADO} puedeEditar={puedeEditar} onUpdate={update} />
                   <FormVtoSelectCell estado={b.f899_estado} field="f899_estado" balanceId={b.id}
                     vto={b.vtos.f899} options={FORM_OPTIONS_PRESENTADO} puedeEditar={puedeEditar} onUpdate={update} />
                   <FormCell estado={b.f713_estado} field="f713_estado" balanceId={b.id}
@@ -1064,7 +1066,8 @@ function FechaCheckCell({
   );
 }
 
-// Formulario con vencimiento propio (855, 899, 657): selector de 3 opciones
+// Formulario con fecha de vencimiento al lado (855 usa la del Balance PUB,
+// 899 y 657 tienen la propia): selector de 3 opciones
 // (Pendiente/Presentado/N/A) + fecha al lado, coloreada por semáforo (verde
 // +30 días, amarillo 14-30, rojo -14 o vencido). Tachado y gris si ya está
 // presentado, gris lisa si es N/A — ahí el semáforo no importa más. Mismo

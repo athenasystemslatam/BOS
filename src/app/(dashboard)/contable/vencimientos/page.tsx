@@ -122,7 +122,6 @@ export default async function ContableVencimientosPage({
                   <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance PUB</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Ganancias</th>
-                  <th className="bg-gray-50 px-4 py-3 text-left">VTO F.855</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO F.899</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO F.657</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">Estado</th>
@@ -168,7 +167,7 @@ export default async function ContableVencimientosPage({
                           </span>
                         </div>
                       </td>
-                      {(["ganancias", "f855", "f899", "f657"] as const).map((t) => (
+                      {(["ganancias", "f899", "f657"] as const).map((t) => (
                         <td key={t} className="px-4 py-3 text-gray-500">
                           {fmt(aFecha(b.vtos[t].fecha))}
                           <MarcaVto vto={b.vtos[t]} />
@@ -210,7 +209,6 @@ export default async function ContableVencimientosPage({
                   <th className="bg-gray-50 px-4 py-3 text-left">Cierre</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Balance PUB</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO Ganancias</th>
-                  <th className="bg-gray-50 px-4 py-3 text-left">VTO F.855</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO F.899</th>
                   <th className="bg-gray-50 px-4 py-3 text-left">VTO F.657</th>
                 </tr>

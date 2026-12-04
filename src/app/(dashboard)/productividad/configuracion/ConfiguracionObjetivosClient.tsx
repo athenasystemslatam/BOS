@@ -19,7 +19,7 @@ type Excepcion = { clienteId: string; nombre: string; config: Record<string, num
 // para un cliente específico.
 const CAMPOS_CONTABLE: { campo: keyof ObjetivoContable; label: string }[] = [
   { campo: "balance_dias_vto", label: "Días cierre -> VTO balance" },
-  { campo: "f855_dias_vto_extra", label: "Días extra VTO balance -> F.855 y F657" },
+  { campo: "f855_dias_vto_extra", label: "Días extra VTO balance -> F657" },
   { campo: "dias_pedir_info_desde_cierre", label: "Días para pedir info (interno)" },
   { campo: "dias_recepcion_a_legalizado", label: "Días recepción -> Legalizado (interno)" },
 ];
