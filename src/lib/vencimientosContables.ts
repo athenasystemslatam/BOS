@@ -39,8 +39,15 @@ export function basesPermitidas(tipo: TipoVto): BaseVto[] {
   return ["cierre", ...TIPOS_VTO.slice(0, TIPOS_VTO.indexOf(tipo))];
 }
 
-export type OrigenVto = "regla" | "prorroga" | "manual" | "calendario_arca";
+// "a_confirmar": F.899/F.657 con Calendario ARCA prendido pero sin fecha
+// oficial cargada para ese año fiscal. `fecha` conserva la de la regla solo
+// para ordenar; las pantallas muestran "A confirmar" en su lugar.
+export type OrigenVto = "regla" | "prorroga" | "manual" | "calendario_arca" | "a_confirmar";
 export type Vto = { fecha: string; origen: OrigenVto; motivo: string | null };
+
+export function vtoAConfirmar(vto: Vto): boolean {
+  return vto.origen === "a_confirmar";
+}
 export type VtosBalance = Record<TipoVto, Vto>;
 
 // Calendario ARCA (dic-2026): fechas oficiales copiadas a mano de la agenda
@@ -184,7 +191,7 @@ export function calcularVencimientos(
   // propósito en Configuración — por default queda todo como estaba.
   const grupo = calendarioArca ? grupoCuit(b.cuit) : null;
   if (calendarioArca && grupo) {
-    const { fuentes, ganancias, anual } = calendarioArca;
+    const { fuentes, ganancias } = calendarioArca;
     if (fuentes.ganancias === "calendario_arca" && vtos.ganancias.origen === "regla") {
       const real = ganancias.get(claveCalendarioGanancias(cierre, grupo));
       if (real) vtos.ganancias = { fecha: real, origen: "calendario_arca", motivo: null };
@@ -192,13 +199,25 @@ export function calcularVencimientos(
     if (fuentes.balance === "calendario_arca" && vtos.balance.origen === "regla") {
       vtos.balance = { fecha: ultimoDiaHabilMesSiguiente(vtos.ganancias.fecha), origen: "calendario_arca", motivo: null };
     }
-    if (typeof b.anio_fiscal === "number") {
-      for (const tipo of ["f899", "f657"] as const) {
-        if (fuentes[tipo] === "calendario_arca" && vtos[tipo].origen === "regla") {
-          const real = anual.get(claveCalendarioAnual(tipo, b.anio_fiscal, grupo));
-          if (real) vtos[tipo] = { fecha: real, origen: "calendario_arca", motivo: null };
-        }
-      }
+  }
+  // F.899/F.657 son anuales: "cierre + N días" no tiene sentido para ellos,
+  // así que sin fecha oficial cargada se muestran "A confirmar" (pedido de
+  // Hector, dic-2026) en vez de una fecha calculada.
+  if (calendarioArca) {
+    for (const tipo of ["f899", "f657"] as const) {
+      if (calendarioArca.fuentes[tipo] !== "calendario_arca" || vtos[tipo].origen !== "regla") continue;
+      const real = grupo && typeof b.anio_fiscal === "number"
+        ? calendarioArca.anual.get(claveCalendarioAnual(tipo, b.anio_fiscal, grupo))
+        : undefined;
+      vtos[tipo] = real
+        ? { fecha: real, origen: "calendario_arca", motivo: null }
+        : {
+            fecha: vtos[tipo].fecha,
+            origen: "a_confirmar",
+            motivo: grupo
+              ? `Sin fecha oficial cargada en Calendario ARCA para el año fiscal ${b.anio_fiscal ?? "?"}`
+              : "El cliente no tiene CUIT cargado",
+          };
     }
   }
 

@@ -34,6 +34,10 @@ Cada sesión (Giuliana / Matías, cualquier cuenta de Claude) deja acá qué hiz
 
 - `supabase/add_responsable_confirmado_balances.sql` (03-dic) — corrido por Matías, confirmado el 04-dic (lo usa "Generar balances", que hereda el responsable del año anterior pendiente de confirmar, `96331ab`).
 
+## Sesión del 05-dic (Matías) — F.899 / F.657 "A confirmar"
+
+- Pedido de Hector: con Calendario ARCA prendido para F.899 o F.657, si no hay fecha oficial cargada para el año fiscal del balance (hoy solo está el año 2026 → vence en 2027), se muestra **"A confirmar"** (ámbar) en Seguimiento, Vencimientos y Configuración, en vez de "Balance + 25 días" — que para formularios anuales no tiene sentido (un balance 2027 mostraba el 899 en 2027 cuando vence en junio 2028). Origen `a_confirmar` en `vencimientosContables.ts`. Fecha manual y prórroga siguen ganando; con "Regla" no cambia nada. Se resuelve cargando el año en Contable → Calendario ARCA.
+
 ## Sesión del 04-dic, parte 2 (Matías) — pantalla para cargar el Calendario ARCA sin SQL (ítem 91 bis, continuación)
 
 - **Por qué:** cargar 2027 se hizo entre los dos (Hector mandó la planilla, yo armé el SQL, Matías lo corrió en Supabase). Matías preguntó cómo se haría eso "si no hubiera IA" — antes no había forma sin editar la tabla a mano en Supabase. Mismo problema que ya se resolvió para Monotributo (`monotributo/calendario`, pegar texto tal como lo copia ARCA).

@@ -9,6 +9,7 @@ import {
   LABEL_VTO,
   TIPOS_CON_CALENDARIO_ARCA,
   TIPOS_VTO,
+  vtoAConfirmar,
   type BaseVto,
   type FuenteVto,
   type Prorroga,
@@ -333,7 +334,7 @@ export function ReglasVencimientosClient({
 
         {balanceSel && (
           <p className="text-[11px] text-gray-400 mt-2">
-            Hoy: {TIPOS_VTO.map((t) => `${LABEL_VTO[t]} ${fmt(balanceSel.vtos[t].fecha)}`).join(" · ")}
+            Hoy: {TIPOS_VTO.map((t) => `${LABEL_VTO[t]} ${vtoAConfirmar(balanceSel.vtos[t]) ? "a confirmar" : fmt(balanceSel.vtos[t].fecha)}`).join(" · ")}
           </p>
         )}
 

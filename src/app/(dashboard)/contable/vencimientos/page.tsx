@@ -4,12 +4,19 @@ import { CalendarDays } from "lucide-react";
 import clsx from "clsx";
 import { ESTADO_BALANCE, calcularAvance, cuentaBalance } from "../semaforo";
 import { getContextoVencimientos } from "@/lib/vencimientosContablesServer";
-import { aFecha, describirRegla, LABEL_VTO, TIPOS_VTO } from "@/lib/vencimientosContables";
+import { aFecha, describirRegla, LABEL_VTO, TIPOS_VTO, vtoAConfirmar, type Vto } from "@/lib/vencimientosContables";
 import { MarcaVto } from "../MarcaVto";
 
 
 function fmt(d: Date) {
   return d.toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function FechaVto({ vto }: { vto: Vto }) {
+  if (vtoAConfirmar(vto)) {
+    return <span className="text-amber-600 italic" title={vto.motivo ?? undefined}>A confirmar</span>;
+  }
+  return <>{fmt(aFecha(vto.fecha))}<MarcaVto vto={vto} /></>;
 }
 
 // Último dígito del CUIT, para "ordenar por terminación de CUIT" — mismo
@@ -207,8 +214,7 @@ export default async function ContableVencimientosPage({
                       </td>
                       {(["ganancias", "f899", "f657"] as const).map((t) => (
                         <td key={t} className="px-4 py-3 text-gray-500">
-                          {fmt(aFecha(b.vtos[t].fecha))}
-                          <MarcaVto vto={b.vtos[t]} />
+                          <FechaVto vto={b.vtos[t]} />
                         </td>
                       ))}
                       <td className="px-4 py-3">
@@ -270,8 +276,7 @@ export default async function ContableVencimientosPage({
                     </td>
                     {TIPOS_VTO.map((t) => (
                       <td key={t} className="px-4 py-3 text-gray-400">
-                        {fmt(aFecha(b.vtos[t].fecha))}
-                        <MarcaVto vto={b.vtos[t]} />
+                        <FechaVto vto={b.vtos[t]} />
                       </td>
                     ))}
                   </tr>

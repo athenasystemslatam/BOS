@@ -10,7 +10,7 @@ import { GenerarBalancesModal } from "./GenerarBalancesModal";
 import { MarcaVto } from "./MarcaVto";
 import { useBackdropClose } from "@/lib/useBackdropClose";
 import { guardar, useAvisoErrorGuardado } from "@/components/AvisoErrorGuardado";
-import type { Vto, VtosBalance } from "@/lib/vencimientosContables";
+import { vtoAConfirmar, type Vto, type VtosBalance } from "@/lib/vencimientosContables";
 import { EquipoModuloPanel, EquipoModuloBoton } from "@/components/EquipoModuloPanel";
 import { FichaClienteBoton } from "@/components/FichaClienteBoton";
 import {
@@ -1158,10 +1158,12 @@ function FormVtoSelectCell({
           className={clsx(
             "text-[11px] rounded px-1.5 py-0.5 tabular-nums",
             noCorresponde || presentaCliente ? "text-gray-300" :
-            presentado ? "text-gray-400 line-through bg-transparent" : vtoSemaforoCls(diasRestantes(vto.fecha))
+            presentado ? "text-gray-400 line-through bg-transparent" :
+            vtoAConfirmar(vto) ? "text-amber-600 bg-amber-50 italic" : vtoSemaforoCls(diasRestantes(vto.fecha))
           )}
+          title={vtoAConfirmar(vto) ? vto.motivo ?? undefined : undefined}
         >
-          {fmt(vto.fecha)}
+          {vtoAConfirmar(vto) ? "A confirmar" : fmt(vto.fecha)}
         </span>
         <MarcaVto vto={vto} />
       </div>
